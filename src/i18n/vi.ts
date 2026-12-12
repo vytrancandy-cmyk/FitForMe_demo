@@ -455,6 +455,7 @@ export const VI: Record<string, string> = {
     'Bạn cần đăng nhập hoặc tạo tài khoản để thêm thiết kế vào giỏ hàng. Thiết kế hiện tại sẽ được giữ lại và tự động thêm vào giỏ hàng sau khi bạn đăng nhập.',
   'Create account': 'Tạo tài khoản',
   'Cancel — back to preview': 'Hủy — quay lại xem trước',
+  'Cancel — back to the studio': 'Hủy — quay lại xưởng thiết kế',
   'Live camera feed (shown on this device only)': 'Hình ảnh camera trực tiếp (chỉ hiển thị trên thiết bị này)',
   '{name} overlay, size {size}': 'Lớp phủ {name}, cỡ {size}',
   'Starting camera…': 'Đang khởi động camera…',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Camera, CameraOff, CheckCircle2, LayoutGrid, Move3d, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { CompactHeader, AccountMenu, CartButton } from '../components/navigation/Header';
 import { MinimalFooter } from '../components/navigation/Footer';
@@ -49,6 +49,7 @@ export default function PreviewPage() {
   const { user } = useAuth();
   const { toast } = useUI();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
 
   const [mode, setMode] = useState<'3d' | 'camera'>('3d');
   // AC-25: opens from the front under Normal lighting
@@ -66,6 +67,13 @@ export default function PreviewPage() {
   const drag = useRef<{ x: number; y: number; rot: number; tilt: number } | null>(null);
 
   const onError = useCallback(() => setFailed(true), []);
+
+  // "Camera try-on" in the studio lands here with ?try=camera: go straight to the consent step
+  useEffect(() => {
+    if (params.get('try') !== 'camera') return;
+    setParams({}, { replace: true });
+    if (design) setConsentOpen(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setFailed(false);
