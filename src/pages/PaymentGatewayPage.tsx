@@ -29,7 +29,8 @@ export default function PaymentGatewayPage() {
     window.setTimeout(() => navigate(`/checkout/${orderId}?result=${outcome}&sig=${sig}`), 700);
   };
 
-  const pay = (e: FormEvent, outcome: GatewayOutcome) => {
+  // The Pay button runs the checks: any problem is shown and nothing is charged; otherwise the payment goes through.
+  const pay = (e: FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!form.fullName.trim()) errs.fullName = t('Please enter the recipient’s full name.');
@@ -37,9 +38,14 @@ export default function PaymentGatewayPage() {
     if (!form.address.trim()) errs.address = t('Please enter an address.');
     if (!form.city.trim()) errs.city = t('Please enter a province / city.');
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length) {
+      const firstField = (['fullName', 'phone', 'address', 'city'] as const).find((k) => errs[k]);
+      const ids = { fullName: 'gw-name', phone: 'gw-phone', address: 'gw-address', city: 'gw-city' } as const;
+      if (firstField) window.setTimeout(() => document.getElementById(ids[firstField])?.focus(), 0);
+      return;
+    }
     saveShipping(orderId, form);
-    back(outcome);
+    back('success');
   };
 
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -101,8 +107,13 @@ export default function PaymentGatewayPage() {
                   </button>
                 </div>
               ) : (
-                <form noValidate onSubmit={(e) => pay(e, 'success')} className="flex flex-col gap-4">
+                <form noValidate onSubmit={pay} className="flex flex-col gap-4">
                   <h1 className="text-headline-md">{t('Delivery details')}</h1>
+                  {Object.keys(errors).length > 0 && (
+                    <div role="alert">
+                      <Notice kind="error">{t('Payment could not be completed. Please fix the highlighted details and try again.')}</Notice>
+                    </div>
+                  )}
                   <TextField id="gw-name" label={t('Recipient’s full name')} value={form.fullName} onChange={set('fullName')} autoComplete="name" error={errors.fullName} />
                   <TextField id="gw-phone" label={t('Phone number')} type="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" error={errors.phone} placeholder="0901 234 567" inputMode="tel" />
                   <TextField id="gw-address" label={t('Address')} value={form.address} onChange={set('address')} autoComplete="street-address" error={errors.address} placeholder={t('House number, street, ward')} />
@@ -121,14 +132,11 @@ export default function PaymentGatewayPage() {
                         </label>
                       ))}
                     </div>
-                    <p className="mt-2 text-body-sm opacity-70">{t('The simulation doesn’t ask for a card number. Choose an outcome below to continue.')}</p>
+                    <p className="mt-2 text-body-sm opacity-70">{t('The simulation doesn’t ask for a card number.')}</p>
                   </fieldset>
                   <div className="mt-2 flex flex-col gap-2">
                     <button type="submit" className="btn rounded-sm bg-[#14213d] text-white hover:opacity-80" disabled={busy}>
-                      {busy ? t('Processing…') : t('Pay {amount} (success)', { amount: formatVND(order.total) })}
-                    </button>
-                    <button type="button" className="btn rounded-sm border border-[#14213d]" disabled={busy} onClick={(e) => pay(e, 'failed')}>
-                      {t('Simulate failed payment')}
+                      {busy ? t('Processing…') : t('Pay {amount}', { amount: formatVND(order.total) })}
                     </button>
                     <button type="button" className="btn rounded-sm text-[#14213d] underline" disabled={busy} onClick={() => back('cancelled')}>
                       {t('Cancel payment & return to FitForMe')}
