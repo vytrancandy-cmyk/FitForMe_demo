@@ -3,7 +3,6 @@ import { AlertTriangle, Gauge, Loader2, ScanLine, SunDim, X } from 'lucide-react
 import type { Category, DesignElement, PrintArea, Size } from '../../types';
 import { GarmentView } from '../products/GarmentView';
 import { BODY_AREA_HINT } from '../../data/silhouettes';
-import { DemoBadge } from '../common/States';
 import { t } from '../../i18n';
 
 const SIZE_SCALE: Record<Size, number> = { XS: 0.88, S: 0.94, M: 1, L: 1.06, XL: 1.12, XXL: 1.18 };
@@ -54,9 +53,6 @@ export function CameraTryOn({ category, colourHex, garmentName, elements, printA
   const [lowLightDismissed, setLowLightDismissed] = useState(false);
   const [fps, setFps] = useState<number | null>(null);
   const [lowFps, setLowFps] = useState(false);
-  const simulateLowFps = useRef(false);
-  const simulateDark = useRef(false);
-  const lostTimer = useRef<number | null>(null);
   const onFailureRef = useRef(onFailure);
   onFailureRef.current = onFailure;
 
@@ -101,7 +97,6 @@ export function CameraTryOn({ category, colourHex, garmentName, elements, printA
       window.clearTimeout(firstFrameTimer);
       streamRef.current?.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
-      if (lostTimer.current) window.clearTimeout(lostTimer.current);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -133,13 +128,13 @@ export function CameraTryOn({ category, colourHex, garmentName, elements, printA
         const d = ctx.getImageData(0, 0, 32, 18).data;
         let sum = 0;
         for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
-        const level = simulateDark.current ? 10 : sum / (d.length / 4);
+        const level = sum / (d.length / 4);
         darkSeconds = level < DARK_LEVEL ? darkSeconds + 1 : 0;
         brightSeconds = level > BRIGHT_LEVEL ? brightSeconds + 1 : 0;
         if (darkSeconds >= DARK_SECONDS) setLowLight(true);
         if (brightSeconds >= 2) setLowLight(false);
       }
-      const f = simulateLowFps.current ? Math.min(frames, 9) : frames;
+      const f = frames;
       frames = 0;
       if (!playing) return; // nothing to measure until the first frame arrives
       setFps(f);
@@ -157,16 +152,6 @@ export function CameraTryOn({ category, colourHex, garmentName, elements, printA
       window.clearInterval(sampler);
     };
   }, []);
-
-  const simulateLoss = () => {
-    setTracking('lost');
-    // FR-43: hide the overlay after 2 seconds without tracking
-    lostTimer.current = window.setTimeout(() => setTracking((s) => (s === 'lost' ? 'hidden' : s)), 2000);
-  };
-  const resume = () => {
-    if (lostTimer.current) window.clearTimeout(lostTimer.current);
-    setTracking('tracking');
-  };
 
   const place = PLACEMENT[category];
   const scale = SIZE_SCALE[size];
@@ -232,46 +217,6 @@ export function CameraTryOn({ category, colourHex, garmentName, elements, printA
           </span>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-body-sm text-secondary">
-        <DemoBadge>{t('Simulated body tracking')}</DemoBadge>
-        <span>{t('Real body tracking requires an AR SDK (Snap Camera Kit).')}</span>
-      </div>
-      {/* Demo controls so the alternative flows of UC-05 can be shown without special hardware. */}
-      <details className="border border-dashed border-outline-variant text-body-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-secondary">
-          <DemoBadge /> {t('Simulate camera problems')}
-        </summary>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-dashed border-outline-variant px-3 py-2">
-          {tracking === 'tracking' && (
-            <button type="button" className="btn-text min-h-9" onClick={simulateLoss}>
-              {t('Tracking loss')}
-            </button>
-          )}
-          {(tracking === 'lost' || tracking === 'hidden') && (
-            <button type="button" className="btn-text min-h-9" onClick={resume}>
-              {t('Tracking regained')}
-            </button>
-          )}
-          <button type="button" className="btn-text min-h-9" onClick={() => (simulateLowFps.current = !simulateLowFps.current)}>
-            {t('Low frame rate (on/off)')}
-          </button>
-          <button type="button" className="btn-text min-h-9" onClick={() => {
-              simulateDark.current = !simulateDark.current;
-              setLowLightDismissed(false);
-            }}>
-            {t('Low light (on/off)')}
-          </button>
-          <button type="button" className="btn-text min-h-9" onClick={() => fail('denied')}>
-            {t('Permission denied')}
-          </button>
-          <button type="button" className="btn-text min-h-9" onClick={() => fail('unavailable')}>
-            {t('Camera unavailable')}
-          </button>
-          <button type="button" className="btn-text min-h-9" onClick={() => fail('ar')}>
-            {t('AR failure')}
-          </button>
-        </div>
-      </details>
     </div>
   );
 }

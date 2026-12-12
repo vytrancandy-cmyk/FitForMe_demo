@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate } from 'react-router-dom';
-import { Eye, Image as ImageIcon, LayoutGrid, LogOut, Redo2, Shapes, Trash2, Type, Undo2 } from 'lucide-react';
+import { Camera, CheckCircle2, Eye, Image as ImageIcon, LayoutGrid, LogOut, Redo2, Shapes, ShoppingBag, Trash2, Type, Undo2 } from 'lucide-react';
 import { CompactHeader, CartButton } from '../components/navigation/Header';
 import { MinimalFooter } from '../components/navigation/Footer';
 import { DesignCanvas } from '../components/customisation/DesignCanvas';
 import { PropertiesPanel, placeWithin } from '../components/customisation/PropertiesPanel';
 import { EmptyState, Notice } from '../components/common/States';
-import { useDesign } from '../context/DesignContext';
+import { Modal } from '../components/common/Modal';
+import { useDesign, getPendingAdd, setPendingAdd } from '../context/DesignContext';
+import { useAuth } from '../context/AuthContext';
 import { useUI } from '../context/UIContext';
 import { useDb } from '../services/db';
-import { designPrice } from '../services/cartService';
+import { addDesignToCart, designPrice } from '../services/cartService';
+import { comboStock } from '../services/catalogService';
 import { SIDE_LABEL } from '../data/silhouettes';
 import type { DesignElement, Patch, Side } from '../types';
 import { fileToDataUrl, fitSize, measureText, loadImage, luminance } from '../utils/design';
@@ -36,15 +39,25 @@ export default function CustomisePage() {
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const patchLibraryRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const [authPrompt, setAuthPrompt] = useState(false);
+  // the elements as they were when this design was last added to the cart
+  const [addedElements, setAddedElements] = useState<DesignElement[] | null>(null);
+  // set just before sending a guest to sign in, so the leave guard lets that navigation through
+  const toAuth = useRef(false);
 
   // FR-28 / UC-03 AF5: every exit from the studio (header links, back link, cart, logo, browser Back)
   // goes through the same confirmation. Confirming really discards the design, so the warning is true.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => !!design && currentLocation.pathname !== nextLocation.pathname && !DESIGN_FLOW.includes(nextLocation.pathname));
-  const hasElements = !!design && design.elements.length > 0;
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (toAuth.current && nextLocation.pathname === '/auth') return false;
+    return !!design && currentLocation.pathname !== nextLocation.pathname && !DESIGN_FLOW.includes(nextLocation.pathname);
+  });
+  const inCart = !!design && addedElements === design.elements;
+  const hasUnsaved = !!design && design.elements.length > 0 && !inCart;
   useEffect(() => {
     if (blocker.state !== 'blocked') return;
-    if (!hasElements) {
-      // nothing to lose: leave without asking
+    if (!hasUnsaved) {
+      // nothing to lose (empty, or already in the cart as it is): leave without asking
       blocker.proceed();
       discard();
       return;
@@ -85,6 +98,25 @@ export default function CustomisePage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo]);
+
+  const doAdd = useCallback(() => {
+    if (!design || !garment || !user) return;
+    if (comboStock(garment, design.colourId, design.size) <= 0 || !garment.active) {
+      toast(t('This size–colour combination is out of stock.'), 'error');
+      return;
+    }
+    addDesignToCart(user.id, garment, design);
+    setAddedElements(design.elements);
+    toast(t('Added to cart'));
+  }, [design, garment, user, toast]);
+
+  // a guest who signed in from the studio gets the pending "Add to cart" completed once
+  useEffect(() => {
+    const pending = getPendingAdd();
+    if (!pending || pending.returnTo !== '/customise') return;
+    setPendingAdd(null);
+    if (user) doAdd();
+  }, [user, doAdd]);
 
   useEffect(() => {
     if (!message) return;
@@ -163,6 +195,18 @@ export default function CustomisePage() {
   // The leave guard above asks for confirmation.
   const leave = () => navigate('/catalogue');
   const goPreview = () => navigate('/preview'); // FR-27: allowed even with no elements
+  // opens the preview straight on the camera consent step (FR-38: consent is still asked first)
+  const goCamera = () => navigate('/preview?try=camera');
+  // add straight from the studio, without opening the preview first
+  const onAddToCart = () => {
+    if (!user) setAuthPrompt(true);
+    else doAdd();
+  };
+  const goAuth = (tab: 'login' | 'register') => {
+    setPendingAdd({ returnTo: '/customise', createdAt: Date.now() });
+    toAuth.current = true;
+    navigate(`/auth?${tab === 'register' ? 'tab=register&' : ''}redirect=/customise`);
+  };
 
   const tools = [
     { label: t('Add text'), icon: Type, onClick: addText },
@@ -185,7 +229,7 @@ export default function CustomisePage() {
 
   return (
     // bottom padding keeps the footer clear of the mobile action bar
-    <div className="flex min-h-screen flex-col pb-20 lg:pb-0">
+    <div className="flex min-h-screen flex-col pb-36 lg:pb-0">
       <CompactHeader
         back={{ to: `/garments/${garment.id}`, label: t('Back to details') }}
         title={
@@ -229,6 +273,21 @@ export default function CustomisePage() {
               <button type="button" className="btn-primary mt-4 hidden w-full lg:inline-flex" onClick={goPreview}>
                 <Eye size={16} aria-hidden /> {t('Preview design')}
               </button>
+              <button type="button" className="btn-primary mt-2 hidden w-full lg:inline-flex" onClick={goCamera}>
+                <Camera size={16} aria-hidden /> {t('Camera try-on')}
+              </button>
+              <button type="button" className="btn-secondary mt-2 hidden w-full lg:inline-flex" onClick={onAddToCart}>
+                <ShoppingBag size={16} aria-hidden /> {t('Add to cart')}
+              </button>
+              {inCart && (
+                <div className="mt-3">
+                  <Notice kind="success">
+                    <CheckCircle2 size={18} aria-hidden className="shrink-0" />
+                    <span className="flex-1">{t('Added to cart.')}</span>
+                    <Link to="/cart" className="label-caps underline">{t('View cart')}</Link>
+                  </Notice>
+                </div>
+              )}
             </div>
           </aside>
 
@@ -306,15 +365,33 @@ export default function CustomisePage() {
 
       {/* W1 / NFR-13: on narrow screens the flow actions stay reachable in a sticky bottom bar. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" role="region" aria-label={t('Design actions')}>
-        <div className="container-page flex items-center gap-2 py-3">
-          <button type="button" className="btn-secondary flex-1 px-3" onClick={leave}>
+        <div className="container-page grid grid-cols-2 gap-2 py-3">
+          <button type="button" className="btn-primary px-3" onClick={goPreview}>
+            <Eye size={16} aria-hidden /> {t('Preview design')}
+          </button>
+          <button type="button" className="btn-primary px-3" onClick={goCamera}>
+            <Camera size={16} aria-hidden /> {t('Camera try-on')}
+          </button>
+          <button type="button" className="btn-secondary px-3" onClick={leave}>
             <LogOut size={16} aria-hidden /> {t('Leave')}
           </button>
-          <button type="button" className="btn-primary flex-[2] px-3" onClick={goPreview}>
-            <Eye size={16} aria-hidden /> {t('Preview design')}
+          <button type="button" className="btn-secondary px-3" onClick={onAddToCart}>
+            <ShoppingBag size={16} aria-hidden /> {t('Add to cart')}
           </button>
         </div>
       </div>
+
+      {/* FR-35: guests must sign in or register; the design is kept and added after sign-in */}
+      <Modal open={authPrompt} onClose={() => setAuthPrompt(false)} title={t('Sign in to add to cart')} size="sm">
+        <div className="flex flex-col gap-5 text-body-sm text-on-surface-variant">
+          <p>{t('You need to sign in or create an account to add your design to the cart. Your current design will be kept and added to your cart automatically after you sign in.')}</p>
+          <div className="flex flex-col gap-2">
+            <button type="button" className="btn-primary" onClick={() => goAuth('login')} autoFocus>{t('Sign in')}</button>
+            <button type="button" className="btn-secondary" onClick={() => goAuth('register')}>{t('Create account')}</button>
+            <button type="button" className="btn-text justify-center" onClick={() => setAuthPrompt(false)}>{t('Cancel — back to the studio')}</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
