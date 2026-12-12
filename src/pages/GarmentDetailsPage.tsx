@@ -13,13 +13,14 @@ import { CATEGORY_LABEL } from '../data/silhouettes';
 import { formatVND, cm } from '../utils/format';
 import type { Side, Size } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { t } from '../i18n';
 
 type View = { kind: 'render'; side: Side } | { kind: 'image'; index: number };
 
 export default function GarmentDetailsPage() {
   const { id } = useParams();
   const garment = useDb((s) => s.garments.find((g) => g.id === id));
-  useDocumentTitle(garment?.name ?? 'Product');
+  useDocumentTitle(garment ? t(garment.name) : t('Garment'));
   const navigate = useNavigate();
   const { design, startDesign } = useDesign();
   const { confirm } = useUI();
@@ -40,8 +41,8 @@ export default function GarmentDetailsPage() {
     return (
       <CustomerLayout>
         <div className="container-page py-16">
-          <EmptyState title="This product is no longer available" action={<Link to="/catalogue" className="btn-primary">Back to catalogue</Link>}>
-            This product doesn’t exist or has been discontinued.
+          <EmptyState title={t('This garment is no longer available')} action={<Link to="/catalogue" className="btn-primary">{t('Back to catalogue')}</Link>}>
+            {t('This garment doesn’t exist or has been discontinued.')}
           </EmptyState>
         </div>
       </CustomerLayout>
@@ -58,10 +59,10 @@ export default function GarmentDetailsPage() {
       const sameGarment = design.garmentId === garment.id && design.colourId === colour.id && design.size === size;
       if (!sameGarment) {
         const ok = await confirm({
-          title: 'Start a new design?',
-          message: 'You have an unsaved design for a different product. It will be lost if you start a new design.',
-          confirmLabel: 'Start new design',
-          cancelLabel: 'Keep current design',
+          title: t('Start a new design?'),
+          message: t('You have an unsaved design for a different garment. It will be lost if you start a new design.'),
+          confirmLabel: t('Start new design'),
+          cancelLabel: t('Keep current design'),
           danger: true,
         });
         if (!ok) return;
@@ -74,9 +75,9 @@ export default function GarmentDetailsPage() {
   };
 
   const thumbs: { view: View; label: string }[] = [
-    { view: { kind: 'render', side: 'front' }, label: 'Front' },
-    { view: { kind: 'render', side: 'back' }, label: 'Back' },
-    ...garment.images.map((_, i) => ({ view: { kind: 'image', index: i } as View, label: `Photo ${i + 1}` })),
+    { view: { kind: 'render', side: 'front' }, label: t('Front') },
+    { view: { kind: 'render', side: 'back' }, label: t('Back') },
+    ...garment.images.map((_, i) => ({ view: { kind: 'image', index: i } as View, label: t('Photo {n}', { n: i + 1 }) })),
   ];
   const same = (a: View, b: View) => a.kind === b.kind && (a.kind === 'render' ? a.side === (b as typeof a).side : a.index === (b as typeof a).index);
 
@@ -84,11 +85,11 @@ export default function GarmentDetailsPage() {
     <CustomerLayout>
       <div className="container-page py-6 lg:py-10">
         <Link to="/catalogue" className="btn-text -ml-1 mb-4">
-          <ArrowLeft size={14} aria-hidden /> Back to catalogue
+          <ArrowLeft size={14} aria-hidden /> {t('Back to catalogue')}
         </Link>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14">
           {/* Gallery */}
-          <section className="lg:col-span-7" aria-label="Product images">
+          <section className="lg:col-span-7" aria-label={t('Garment images')}>
             <div className="aspect-[4/5] border border-outline-variant bg-surface-container-low sm:aspect-square">
               {view.kind === 'render' ? (
                 <ProductImage garment={garment} colourId={colour.id} side={view.side} className="p-[10%]" />
@@ -97,19 +98,19 @@ export default function GarmentDetailsPage() {
               )}
             </div>
             <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-6">
-              {thumbs.map((t) => (
+              {thumbs.map((th) => (
                 <button
-                  key={t.label}
+                  key={th.label}
                   type="button"
-                  aria-label={`View ${t.label}`}
-                  aria-pressed={same(t.view, view)}
-                  onClick={() => setView(t.view)}
-                  className={`aspect-square border bg-surface-container-low transition-colors ${same(t.view, view) ? 'border-primary' : 'border-outline-variant hover:border-outline'}`}
+                  aria-label={t('View {label}', { label: th.label })}
+                  aria-pressed={same(th.view, view)}
+                  onClick={() => setView(th.view)}
+                  className={`aspect-square border bg-surface-container-low transition-colors ${same(th.view, view) ? 'border-primary' : 'border-outline-variant hover:border-outline'}`}
                 >
-                  {t.view.kind === 'render' ? (
-                    <ProductImage garment={garment} colourId={colour.id} side={t.view.side} />
+                  {th.view.kind === 'render' ? (
+                    <ProductImage garment={garment} colourId={colour.id} side={th.view.side} />
                   ) : (
-                    <ProductImage garment={garment} imageIndex={t.view.index} />
+                    <ProductImage garment={garment} imageIndex={th.view.index} />
                   )}
                 </button>
               ))}
@@ -119,29 +120,29 @@ export default function GarmentDetailsPage() {
           {/* Options */}
           <section className="flex flex-col gap-8 lg:col-span-5" aria-labelledby="garment-title">
             <div className="flex flex-col gap-3 border-b border-outline-variant pb-6">
-              <span className="label-caps text-on-surface-variant">{CATEGORY_LABEL[garment.category]}</span>
-              <h1 id="garment-title" className="text-headline-m md:text-headline-lg">{garment.name}</h1>
+              <span className="label-caps text-on-surface-variant">{t(CATEGORY_LABEL[garment.category])}</span>
+              <h1 id="garment-title" className="text-headline-m md:text-headline-lg">{t(garment.name)}</h1>
               <p className="text-headline-md">{formatVND(garment.price)}</p>
-              <p className="text-body-sm text-on-surface-variant">{garment.description}</p>
-              <p className="text-body-sm text-secondary">Material: {garment.material}</p>
+              <p className="text-body-sm text-on-surface-variant">{t(garment.description)}</p>
+              <p className="text-body-sm text-secondary">{t('Material: {material}', { material: t(garment.material) })}</p>
             </div>
 
             <fieldset>
               <legend className="label-caps mb-3 flex w-full justify-between">
-                <span>Colour</span>
-                <span className="normal-case tracking-normal text-secondary">{colour.name}</span>
+                <span>{t('Colour')}</span>
+                <span className="normal-case tracking-normal text-secondary">{t(colour.name)}</span>
               </legend>
               <div className="flex flex-wrap gap-3">
                 {garment.colours.map((c) => (
                   <SwatchButton
                     key={c.id}
-                    colour={c}
+                    colour={{ ...c, name: t(c.name) }}
                     selected={c.id === colour.id}
                     onClick={() => {
                       setColourId(c.id);
                       if (size && comboStock(garment, c.id, size) === 0) setSize(garment.sizes.find((s) => comboStock(garment, c.id, s) > 0) ?? size);
                     }}
-                    label={`Colour ${c.name}`}
+                    label={t('Colour {name}', { name: t(c.name) })}
                   />
                 ))}
               </div>
@@ -149,9 +150,9 @@ export default function GarmentDetailsPage() {
 
             <fieldset>
               <legend className="label-caps mb-3 flex w-full justify-between">
-                <span>Size</span>
+                <span>{t('Size')}</span>
                 <span className={`normal-case tracking-normal ${size && stock === 0 ? 'text-error' : 'text-secondary'}`} aria-live="polite">
-                  {size ? (stock > 0 ? `In stock — ${stock} left` : 'Out of stock') : 'Select a size'}
+                  {size ? (stock > 0 ? t('In stock — {n} left', { n: stock }) : t('Out of stock')) : t('Select a size')}
                 </span>
               </legend>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -162,7 +163,7 @@ export default function GarmentDetailsPage() {
                       key={s}
                       type="button"
                       aria-pressed={size === s}
-                      aria-label={`Size ${s}, ${st > 0 ? `${st} in stock` : 'out of stock'}`}
+                      aria-label={st > 0 ? t('Size {s}, {n} in stock', { s, n: st }) : t('Size {s}, out of stock', { s })}
                       onClick={() => setSize(s)}
                       className={`relative min-h-11 border text-body-sm transition-colors ${
                         size === s ? 'border-primary bg-primary text-on-primary' : st === 0 ? 'border-outline-variant text-outline line-through' : 'border-outline-variant hover:border-primary'
@@ -177,29 +178,29 @@ export default function GarmentDetailsPage() {
 
             {size && stock === 0 && (
               <Notice kind="error">
-                {colour.name} / {size} is out of stock. Please choose another size or colour to continue.
+                {t('{colour} / {size} is out of stock. Please choose another size or colour to continue.', { colour: t(colour.name), size })}
               </Notice>
             )}
 
             <div className="flex flex-col gap-3">
               <button type="button" className="btn-primary w-full" disabled={!canCustomise} onClick={onCustomise}>
                 <SlidersHorizontal size={16} aria-hidden />
-                {size && stock === 0 ? 'Out of stock' : 'Customise this product'}
+                {size && stock === 0 ? t('Out of stock') : t('Customise this garment')}
               </button>
-              <p className="text-body-sm text-secondary">Choose an in-stock size and colour to open the design studio.</p>
+              <p className="text-body-sm text-secondary">{t('Choose an in-stock size and colour to open the design studio.')}</p>
             </div>
 
             <details className="group border border-outline-variant bg-surface-container-lowest">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-label-caps uppercase">
-                Stock by size–colour
+                {t('Stock by size–colour')}
                 <span className="text-secondary group-open:rotate-45 transition-transform" aria-hidden>+</span>
               </summary>
               <div className="overflow-x-auto border-t border-outline-variant">
                 <table className="w-full text-body-sm">
-                  <caption className="sr-only">Stock quantity for each size and colour combination</caption>
+                  <caption className="sr-only">{t('Stock quantity for each size and colour combination')}</caption>
                   <thead>
                     <tr className="text-left">
-                      <th scope="col" className="label-micro px-4 py-2 text-secondary">Colour</th>
+                      <th scope="col" className="label-micro px-4 py-2 text-secondary">{t('Colour')}</th>
                       {garment.sizes.map((s) => (
                         <th key={s} scope="col" className="label-micro px-2 py-2 text-right text-secondary">{s}</th>
                       ))}
@@ -208,12 +209,12 @@ export default function GarmentDetailsPage() {
                   <tbody>
                     {garment.colours.map((c) => (
                       <tr key={c.id} className="border-t border-outline-variant">
-                        <th scope="row" className="px-4 py-2 text-left font-normal">{c.name}</th>
+                        <th scope="row" className="px-4 py-2 text-left font-normal">{t(c.name)}</th>
                         {garment.sizes.map((s) => {
                           const st = comboStock(garment, c.id, s);
                           return (
                             <td key={s} className={`px-2 py-2 text-right ${st === 0 ? 'text-error' : ''}`}>
-                              {st === 0 ? 'Out' : st}
+                              {st === 0 ? t('Out') : st}
                             </td>
                           );
                         })}
@@ -227,8 +228,12 @@ export default function GarmentDetailsPage() {
             <div className="flex items-start gap-3 border-t border-outline-variant pt-6 text-body-sm text-secondary">
               <Ruler size={16} className="mt-0.5 shrink-0" aria-hidden />
               <p>
-                Front print area {cm(garment.printAreas.front.widthCm)} × {cm(garment.printAreas.front.heightCm)} cm · back {cm(garment.printAreas.back.widthCm)} ×{' '}
-                {cm(garment.printAreas.back.heightCm)} cm.
+                {t('Front print area {fw} × {fh} cm · back {bw} × {bh} cm.', {
+                  fw: cm(garment.printAreas.front.widthCm),
+                  fh: cm(garment.printAreas.front.heightCm),
+                  bw: cm(garment.printAreas.back.widthCm),
+                  bh: cm(garment.printAreas.back.heightCm),
+                })}
               </p>
             </div>
           </section>

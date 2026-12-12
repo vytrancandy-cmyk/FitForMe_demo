@@ -4,6 +4,7 @@ import type { Category, DesignElement, PrintArea, Side } from '../../types';
 import { GarmentView } from '../products/GarmentView';
 import { VIEWBOX } from '../../data/silhouettes';
 import { MIN_TEXT_PT, MAX_TEXT_PT, fontCss, isInsideArea, measureText } from '../../utils/design';
+import { t } from '../../i18n';
 
 const PAD = 4;
 const VW = VIEWBOX.w + PAD * 2;
@@ -95,10 +96,10 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
     const changed = draft.x !== orig.x || draft.y !== orig.y || draft.w !== orig.w || draft.h !== orig.h || draft.rotation !== orig.rotation;
     if (changed) {
       if (isInsideArea(draft, area)) onChange(draft);
-      else onReject('Elements must stay inside the print area — moved back to the last valid position.'); // FR-24
+      else onReject(t('Elements must stay inside the print area — moved back to the last valid position.')); // FR-24
       if (gesture.kind === 'resize' && orig.type === 'text') {
         const raw = Math.hypot(toCm(e.clientX, e.clientY).x - gesture.cx, toCm(e.clientX, e.clientY).y - gesture.cy) / gesture.startDist;
-        if (scaleElement(orig, raw).clampedText) onReject(`Minimum font size is ${MIN_TEXT_PT} pt.`);
+        if (scaleElement(orig, raw).clampedText) onReject(t('Minimum text size is {n} pt', { n: MIN_TEXT_PT }));
       }
     }
     setGesture(null);
@@ -112,7 +113,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
       e.preventDefault();
       const n = { ...el, x: el.x + moves[e.key][0], y: el.y + moves[e.key][1] };
       if (isInsideArea(n, area)) onChange(n);
-      else onReject('Can’t move outside the print area.');
+      else onReject(t('Can’t move outside the print area.'));
     } else if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       onDelete(el.id);
@@ -129,7 +130,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
         side={side}
         printArea={area}
         showPrintArea
-        title={`${garmentName} in ${colourName}, ${side === 'front' ? 'front' : 'back'} — print area has a dashed outline`}
+        title={t('{name} in {colour}, {side} — print area has a dashed outline', { name: garmentName, colour: colourName, side: t(side === 'front' ? 'Front' : 'Back').toLowerCase() })}
         className="absolute inset-0 h-full w-full"
       />
       <div
@@ -140,7 +141,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         role="group"
-        aria-label={`Print area ${area.widthCm} × ${area.heightCm} cm`}
+        aria-label={t('Print area: {w} × {h} cm', { w: area.widthCm, h: area.heightCm })}
       >
         {visible.map((el) => {
           const selected = el.id === selectedId;
@@ -151,7 +152,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
               role="button"
               tabIndex={0}
               aria-pressed={selected}
-              aria-label={`${el.type === 'text' ? `Text “${el.text}”` : el.type === 'patch' ? `Patch ${el.name}` : `Image ${el.name ?? ''}`}. Use the arrow keys to move, Delete to remove.`}
+              aria-label={`${el.type === 'text' ? t('Text “{text}”', { text: el.text ?? '' }) : el.type === 'patch' ? t('Patch {name}', { name: t(el.name ?? '') }) : t('Image {name}', { name: el.name ?? '' })}. ${t('Use the arrow keys to move, Delete to remove.')}`}
               onFocus={() => onSelect(el.id)}
               onKeyDown={(e) => onKeyDown(e, el)}
               onPointerDown={(e) => {
@@ -186,7 +187,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
                     type="button"
                     tabIndex={-1}
                     aria-hidden
-                    title="Rotate (hold Shift for 15° steps)"
+                    title={t('Rotate (hold Shift for 15° steps)')}
                     onPointerDown={(e) => {
                       onSelect(el.id);
                       begin(e, { kind: 'rotate', id: el.id, cx: el.x, cy: el.y, orig: el });
@@ -199,7 +200,7 @@ export function DesignCanvas({ category, colourHex, colourName, garmentName, sid
                     type="button"
                     tabIndex={-1}
                     aria-hidden
-                    title="Resize"
+                    title={t('Resize')}
                     onPointerDown={(e) => {
                       onSelect(el.id);
                       const p = toCm(e.clientX, e.clientY);

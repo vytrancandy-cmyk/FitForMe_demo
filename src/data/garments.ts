@@ -7,7 +7,7 @@ export const COLOURS: Record<string, GarmentColour> = {
   slate: { id: 'slate', name: 'Slate grey', hex: '#6B7075' },
   ash: { id: 'ash', name: 'Ash grey', hex: '#B9B9B6' },
   charcoal: { id: 'charcoal', name: 'Charcoal', hex: '#3A3B3C' },
-  navy: { id: 'navy', name: 'Xanh navy', hex: '#1F2A44' },
+  navy: { id: 'navy', name: 'Navy blue', hex: '#1F2A44' },
   olive: { id: 'olive', name: 'Olive green', hex: '#5B5E3C' },
   sand: { id: 'sand', name: 'Sand beige', hex: '#D8CBB0' },
 };

@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react';
 import type { GarmentColour } from '../../types';
 import { luminance } from '../../utils/design';
+import { t } from '../../i18n';
 
 export function SwatchDot({ colour, size = 14 }: { colour: GarmentColour; size?: number }) {
-  return <span title={colour.name} className="inline-block border border-outline-variant" style={{ width: size, height: size, background: colour.hex }} />;
+  return <span title={t(colour.name)} className="inline-block border border-outline-variant" style={{ width: size, height: size, background: colour.hex }} />;
 }
 
 export function SwatchButton({ colour, selected, onClick, disabled, label }: { colour: { hex: string; name: string }; selected: boolean; onClick: () => void; disabled?: boolean; label?: string }) {

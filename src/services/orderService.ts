@@ -1,6 +1,7 @@
 import type { CartItem, Order, OrderStatus, ShippingDetails, Size } from '../types';
 import { getState, setState, type DBState } from './db';
 import { demoHash } from '../utils/hash';
+import { t } from '../i18n';
 
 export const PAYMENT_TIMEOUT_MS = 30 * 60 * 1000; // FR-60
 const GATEWAY_SECRET = 'demo-gateway-shared-secret';
@@ -187,21 +188,21 @@ export function simulateTimeout(orderId: string) {
 // ---------------- Admin (UC-09) ----------------
 
 export function advanceStatus(orderId: string, adminName: string): { ok: boolean; message: string } {
-  let res = { ok: false, message: 'Could not update the status.' };
+  let res = { ok: false, message: t('Could not update the status.') };
   setState((s) => {
     const o = s.orders.find((x) => x.id === orderId);
     if (!o) return s;
     const next = nextStatus(o.status);
     if (!next) return s; // atomic guard (C-10)
     const n: Order = { ...o, status: next, timeline: [...o.timeline, { status: next, at: new Date().toISOString(), source: `Admin · ${adminName}` }] };
-    res = { ok: true, message: `Status updated: ${STATUS_LABEL[next]}` };
+    res = { ok: true, message: t('Status updated: {status}', { status: t(STATUS_LABEL[next]) }) };
     return { ...s, orders: s.orders.map((x) => (x.id === orderId ? n : x)) };
   });
   return res;
 }
 
 export function cancelOrder(orderId: string, adminName: string): { ok: boolean; message: string } {
-  let res = { ok: false, message: 'Only orders in Confirmed status can be cancelled.' };
+  let res = { ok: false, message: t('Only orders in Confirmed status can be cancelled.') };
   setState((s) => {
     const o = s.orders.find((x) => x.id === orderId);
     if (!o || o.status !== 'Confirmed') return s;
@@ -213,7 +214,7 @@ export function cancelOrder(orderId: string, adminName: string): { ok: boolean; 
       refundRequests: [...o.refundRequests, { at: now, amount: o.total, reason: 'Order cancelled by admin' }],
       timeline: [...o.timeline, { status: 'Cancelled', at: now, source: `Admin · ${adminName}`, note: 'Stock returned and refund request sent to the payment gateway' }],
     };
-    res = { ok: true, message: `Order ${o.id} cancelled. Stock returned and refund requested.` };
+    res = { ok: true, message: t('Order {id} cancelled. Stock returned and refund requested.', { id: o.id }) };
     return { ...s, orders: s.orders.map((x) => (x.id === orderId ? n : x)), garments: applyStock(s, o.items, 1) };
   });
   return res;

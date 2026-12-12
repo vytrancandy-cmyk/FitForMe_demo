@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { t } from '../../i18n';
 
-export function Spinner({ label = 'Loading…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
   return (
     <span role="status" className="inline-flex items-center gap-2 text-body-sm text-secondary">
-      <Loader2 size={16} className="animate-spin" aria-hidden /> {label}
+      <Loader2 size={16} className="animate-spin" aria-hidden /> {label ?? t('Loading…')}
     </span>
   );
 }
@@ -26,7 +27,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
       <AlertCircle className="text-error" aria-hidden />
       <p className="text-body-sm text-on-error-container">{message}</p>
       <button type="button" className="btn-primary" onClick={onRetry}>
-        Try again
+        {t('Try again')}
       </button>
     </div>
   );
@@ -46,6 +47,6 @@ export function Notice({ kind = 'info', children, className = '' }: { kind?: 'in
   );
 }
 
-export function DemoBadge({ children = 'Demo simulation' }: { children?: ReactNode }) {
-  return <span className="chip border border-dashed border-outline bg-surface-container-low text-on-surface-variant">{children}</span>;
+export function DemoBadge({ children }: { children?: ReactNode }) {
+  return <span className="chip border border-dashed border-outline bg-surface-container-low text-on-surface-variant">{children ?? t('Demo simulation')}</span>;
 }

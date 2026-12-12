@@ -2,6 +2,7 @@ import type { CartItem, Design, Garment } from '../types';
 import { getState, setState } from './db';
 import { comboStock } from './catalogService';
 import { uid } from '../utils/hash';
+import { t } from '../i18n';
 
 export const MAX_QTY = 10;
 
@@ -47,8 +48,8 @@ export function availableFor(item: CartItem): { stock: number; active: boolean }
 /** FR-49 — whole number from 1 to min(10, stock). Returns an error message or null. */
 export function validateQuantity(item: CartItem, raw: number): string | null {
   const { stock } = availableFor(item);
-  if (!Number.isInteger(raw) || raw < 1 || raw > MAX_QTY) return `Enter a quantity from 1 to ${MAX_QTY}`;
-  if (raw > stock) return `Only ${stock} left in stock`;
+  if (!Number.isInteger(raw) || raw < 1 || raw > MAX_QTY) return t('Enter a quantity from 1 to {max}', { max: MAX_QTY });
+  if (raw > stock) return t('Only {n} left in stock', { n: stock });
   return null;
 }
 

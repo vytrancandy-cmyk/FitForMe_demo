@@ -4,12 +4,13 @@ import { ArrowLeft, LogIn, LogOut, Mail, Menu, Search, Settings, ShoppingBag, Us
 import { useAuth } from '../../context/AuthContext';
 import { useDb } from '../../services/db';
 import { useUI } from '../../context/UIContext';
+import { LanguageToggle, t, tn } from '../../i18n';
 
 export function Logo({ admin = false }: { admin?: boolean }) {
   return (
-    <Link to={admin ? '/admin/catalogue' : '/'} className="flex items-baseline gap-2 text-headline-md tracking-tight transition-opacity hover:opacity-70" aria-label={admin ? 'FitForMe Admin' : 'FitForMe — Home'}>
+    <Link to={admin ? '/admin/catalogue' : '/'} className="flex items-baseline gap-2 text-headline-md tracking-tight transition-opacity hover:opacity-70" aria-label={admin ? t('FitForMe Admin') : t('FitForMe — Home')}>
       <span className="font-semibold">FitForMe</span>
-      {admin && <span className="label-micro border border-primary px-1.5 py-0.5">Admin</span>}
+      {admin && <span className="label-micro border border-primary px-1.5 py-0.5">{t('Admin')}</span>}
     </Link>
   );
 }
@@ -24,10 +25,10 @@ export function CartButton() {
     <button
       type="button"
       className="icon-btn relative"
-      aria-label={user ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart (sign-in required)'}
+      aria-label={user ? tn(count, 'Cart, {n} item', 'Cart, {n} items') : t('Cart (sign-in required)')}
       onClick={() => {
         if (!user) {
-          toast('Please sign in to view your cart.', 'info');
+          toast(t('Please sign in to view your cart.'), 'info');
           navigate('/auth?redirect=/cart');
         } else navigate('/cart');
       }}
@@ -67,7 +68,7 @@ export function AccountMenu() {
   const item = 'flex w-full items-center gap-3 px-4 py-3 text-left text-body-sm hover:bg-surface-container-low';
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className="icon-btn" aria-label="Account" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="icon-btn" aria-label={t('Account')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <UserIcon size={20} aria-hidden />
       </button>
       {open && (
@@ -78,17 +79,17 @@ export function AccountMenu() {
                 <p className="text-body-sm font-medium">{user.fullName}</p>
                 <p className="truncate text-label-caps normal-case text-secondary">{user.email}</p>
                 <p className={`chip mt-2 ${user.verified ? 'bg-surface-container text-on-surface' : 'bg-error-container text-on-error-container'}`}>
-                  {user.verified ? 'Email verified' : 'Email not verified'}
+                  {user.verified ? t('Email verified') : t('Email not verified')}
                 </p>
               </div>
               {!user.verified && (
                 <Link role="menuitem" to="/auth?tab=verify" className={item}>
-                  <Mail size={16} aria-hidden /> Verify email
+                  <Mail size={16} aria-hidden /> {t('Verify email')}
                 </Link>
               )}
               {user.role === 'admin' && (
                 <Link role="menuitem" to="/admin/catalogue" className={item}>
-                  <Settings size={16} aria-hidden /> Admin area
+                  <Settings size={16} aria-hidden /> {t('Admin area')}
                 </Link>
               )}
               <button
@@ -97,20 +98,20 @@ export function AccountMenu() {
                 className={item}
                 onClick={() => {
                   logout();
-                  toast('You have signed out.', 'info');
+                  toast(t('You have signed out.'), 'info');
                   navigate('/');
                 }}
               >
-                <LogOut size={16} aria-hidden /> Sign out
+                <LogOut size={16} aria-hidden /> {t('Sign out')}
               </button>
             </>
           ) : (
             <>
               <Link role="menuitem" to={`/auth?redirect=${encodeURIComponent(location.pathname)}`} className={item}>
-                <LogIn size={16} aria-hidden /> Sign in
+                <LogIn size={16} aria-hidden /> {t('Sign in')}
               </Link>
               <Link role="menuitem" to={`/auth?tab=register&redirect=${encodeURIComponent(location.pathname)}`} className={item}>
-                <UserPlus size={16} aria-hidden /> Register
+                <UserPlus size={16} aria-hidden /> {t('Register')}
               </Link>
             </>
           )}
@@ -150,27 +151,28 @@ export function CustomerHeader() {
     <header className="sticky top-0 z-30 border-b border-outline-variant bg-surface/95 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-1">
-          <button type="button" className="icon-btn -ml-3 md:hidden" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+          <button type="button" className="icon-btn -ml-3 md:hidden" aria-label={menuOpen ? t('Close menu') : t('Open menu')} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <Logo />
         </div>
         <div className="flex items-center gap-6 lg:gap-8">
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 md:flex">
+          <nav aria-label={t('Main navigation')} className="hidden items-center gap-8 md:flex">
             {NAV.map((n) =>
               n.to.includes('#') ? (
                 <Link key={n.to} to={n.to} className={linkCls(location.pathname === '/' && location.hash === '#about')}>
-                  {n.label}
+                  {t(n.label)}
                 </Link>
               ) : (
                 <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => linkCls(isActive && !(n.to === '/' && location.hash === '#about'))}>
-                  {n.label}
+                  {t(n.label)}
                 </NavLink>
               ),
             )}
           </nav>
           <div className="flex items-center">
-            <button type="button" className="icon-btn" aria-label="Search products" aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+            <LanguageToggle className="mr-1 hidden sm:flex" />
+            <button type="button" className="icon-btn" aria-label={t('Search garments')} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
               <Search size={20} aria-hidden />
             </button>
             <AccountMenu />
@@ -190,7 +192,7 @@ export function CustomerHeader() {
           >
             <Search size={18} className="text-secondary" aria-hidden />
             <label htmlFor="header-search" className="sr-only">
-              Search products
+              {t('Search garments')}
             </label>
             <input
               ref={inputRef}
@@ -198,23 +200,24 @@ export function CustomerHeader() {
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search T-shirts, hoodies, trousers, jumpsuits…"
+              placeholder={t('Search T-shirts, hoodies, trousers, jumpsuits…')}
               className="min-h-11 flex-1 bg-transparent text-body-lg outline-none placeholder:text-outline"
             />
             <button type="submit" className="btn-primary">
-              Search
+              {t('Search')}
             </button>
           </form>
         </div>
       )}
       {menuOpen && (
-        <nav aria-label="Mobile navigation" className="animate-fade-in border-t border-outline-variant bg-surface-container-lowest md:hidden">
+        <nav aria-label={t('Mobile navigation')} className="animate-fade-in border-t border-outline-variant bg-surface-container-lowest md:hidden">
           <div className="container-page flex flex-col py-2">
             {NAV.map((n) => (
               <Link key={n.to} to={n.to} className="label-caps border-b border-outline-variant py-4 last:border-0">
-                {n.label}
+                {t(n.label)}
               </Link>
             ))}
+            <LanguageToggle className="py-2 sm:hidden" />
           </div>
         </nav>
       )}
@@ -250,7 +253,10 @@ export function CompactHeader({ back, title, right, admin }: { back?: { to?: str
             </>
           )}
         </div>
-        <div className="flex items-center">{right}</div>
+        <div className="flex items-center">
+          <LanguageToggle className="mr-1" />
+          {right}
+        </div>
       </div>
     </header>
   );

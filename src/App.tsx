@@ -12,6 +12,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import { AdminGuard } from './components/admin/AdminLayout';
 import { expirePendingOrders } from './services/orderService';
 import { Spinner } from './components/common/States';
+import { useLang } from './i18n';
 
 // Heavy screens (three.js, admin tools) are loaded on demand.
 const PreviewPage = lazy(() => import('./pages/PreviewPage'));
@@ -41,11 +42,14 @@ export default function App() {
     return () => window.clearInterval(t);
   }, []);
 
+  // NFR-14: re-render every screen in the chosen language.
+  const { lang } = useLang();
+
   return (
     <>
       <ScrollManager />
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center"><Spinner /></div>}>
-      <Routes>
+      <Routes key={lang}>
         <Route path="/" element={<HomePage />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/catalogue" element={<CataloguePage />} />

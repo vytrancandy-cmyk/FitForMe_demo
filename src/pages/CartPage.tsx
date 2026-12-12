@@ -14,6 +14,7 @@ import { resendCooldownLeft, resendVerification } from '../services/authService'
 import type { CartItem } from '../types';
 import { formatVND } from '../utils/format';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { LanguageToggle, t, tn } from '../i18n';
 
 function CartHeader() {
   return (
@@ -22,8 +23,9 @@ function CartHeader() {
         <Logo />
         <div className="flex items-center gap-2">
           <Link to="/catalogue" className="btn-text hidden sm:inline-flex">
-            <ArrowLeft size={14} aria-hidden /> Continue shopping
+            <ArrowLeft size={14} aria-hidden /> {t('Continue shopping')}
           </Link>
+          <LanguageToggle />
           <AccountMenu />
           <CartButton />
         </div>
@@ -33,7 +35,7 @@ function CartHeader() {
 }
 
 export default function CartPage() {
-  useDocumentTitle('Cart');
+  useDocumentTitle(t('Cart'));
   const { user } = useAuth();
   const items = useDb((s) => (user ? s.carts[user.id] : undefined)) ?? [];
   useDb((s) => s.garments); // re-render when stock changes
@@ -47,8 +49,8 @@ export default function CartPage() {
       <div className="flex min-h-screen flex-col">
         <CartHeader />
         <main id="main" className="container-page flex-1 py-16">
-          <EmptyState icon={<Lock size={32} />} title="Sign in to view your cart" action={<Link to="/auth?redirect=/cart" className="btn-primary">Sign in / Register</Link>}>
-            Your cart is saved to your account and restored next time you sign in.
+          <EmptyState icon={<Lock size={32} />} title={t('Sign in to view your cart')} action={<Link to="/auth?redirect=/cart" className="btn-primary">{t('Sign in / Register')}</Link>}>
+            {t('Your cart is saved to your account and restored next time you sign in.')}
           </EmptyState>
         </main>
         <Footer />
@@ -61,10 +63,10 @@ export default function CartPage() {
   const unavailable = new Set([...flagged, ...items.filter((i) => { const a = availableFor(i); return !a.active || i.quantity > a.stock; }).map((i) => i.id)]);
 
   const onRemove = async (item: CartItem) => {
-    const ok = await confirm({ title: 'Remove item from cart?', message: `${item.garmentName} (${item.size}, ${item.colourName}) and its design will be removed from your cart.`, confirmLabel: 'Remove', danger: true });
+    const ok = await confirm({ title: t('Remove item from cart?'), message: t('{name} ({size}, {colour}) and its design will be removed from your cart.', { name: t(item.garmentName), size: item.size, colour: t(item.colourName) }), confirmLabel: t('Remove'), danger: true });
     if (ok) {
       removeItem(user.id, item.id);
-      toast('Item removed from cart.');
+      toast(t('Item removed from cart.'));
     }
   };
 
@@ -77,7 +79,7 @@ export default function CartPage() {
     const bad = outOfStockItems(getState(), items);
     if (bad.length) {
       setFlagged(bad);
-      toast('Some items are out of stock. Please remove them or reduce the quantity.', 'error');
+      toast(t('Some items are out of stock. Please remove them or reduce the quantity.'), 'error');
       return;
     }
     navigate('/checkout');
@@ -88,22 +90,22 @@ export default function CartPage() {
       <CartHeader />
       <main id="main" className="container-page flex-1 py-8 lg:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-2 border-b border-outline-variant pb-6">
-          <h1 className="text-headline-m md:text-headline-lg">Cart</h1>
-          <p className="label-caps text-secondary">{count} custom item{count === 1 ? '' : 's'}</p>
+          <h1 className="text-headline-m md:text-headline-lg">{t('Cart')}</h1>
+          <p className="label-caps text-secondary">{tn(count, '{n} custom item', '{n} custom items')}</p>
         </div>
 
         {items.length === 0 ? (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="lg:col-span-8">
-              <EmptyState icon={<ShoppingBag size={32} />} title="Your cart is empty" action={<Link to="/catalogue" className="btn-primary">Explore the catalogue</Link>}>
-                Choose a product, design it your way and add it to your cart from the preview page.
+              <EmptyState icon={<ShoppingBag size={32} />} title={t('Your cart is empty')} action={<Link to="/catalogue" className="btn-primary">{t('Explore the catalogue')}</Link>}>
+                {t('Choose a garment, design it your way and add it to your cart from the preview page.')}
               </EmptyState>
             </div>
             <Summary subtotal={0} disabled onPlace={onPlaceOrder} />
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-            <section className="lg:col-span-8" aria-label="Items in cart">
+            <section className="lg:col-span-8" aria-label={t('Items in cart')}>
               {unverified && <UnverifiedNotice userId={user.id} email={user.email} />}
               <ul className="divide-y divide-outline-variant border-y border-outline-variant">
                 {items.map((item) => (
@@ -124,27 +126,27 @@ function Summary({ subtotal, disabled, onPlace }: { subtotal: number; disabled: 
   return (
     <aside className="lg:col-span-4" aria-labelledby="summary-title">
       <div className="flex flex-col gap-5 border border-outline-variant bg-surface-container-lowest p-6 lg:sticky lg:top-24">
-        <h2 id="summary-title" className="text-headline-md">Order summary</h2>
+        <h2 id="summary-title" className="text-headline-md">{t('Order summary')}</h2>
         <dl className="flex flex-col gap-3 border-b border-outline-variant pb-5 text-body-sm">
           <div className="flex justify-between">
-            <dt className="text-secondary">Subtotal</dt>
+            <dt className="text-secondary">{t('Subtotal')}</dt>
             <dd>{formatVND(subtotal)}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-secondary">Delivery</dt>
-            <dd className="text-right text-secondary">Set at payment gateway</dd>
+            <dt className="text-secondary">{t('Delivery')}</dt>
+            <dd className="text-right text-secondary">{t('Set at payment gateway')}</dd>
           </div>
         </dl>
         <div className="flex items-baseline justify-between">
-          <span className="label-caps">Total</span>
+          <span className="label-caps">{t('Total')}</span>
           <span className="text-headline-md" aria-live="polite">{formatVND(subtotal)}</span>
         </div>
         <button type="button" className="btn-primary w-full" disabled={disabled} onClick={onPlace} aria-describedby={disabled ? 'empty-hint' : undefined}>
-          Place order
+          {t('Place order')}
         </button>
-        {disabled && <p id="empty-hint" className="text-body-sm text-secondary">Add at least one item to place an order.</p>}
+        {disabled && <p id="empty-hint" className="text-body-sm text-secondary">{t('Add at least one item to place an order.')}</p>}
         <p className="flex items-center gap-2 text-body-sm text-secondary">
-          <Lock size={14} aria-hidden /> Payment via an external payment gateway
+          <Lock size={14} aria-hidden /> {t('Payment via an external payment gateway')}
         </p>
       </div>
     </aside>
@@ -158,7 +160,7 @@ function UnverifiedNotice({ userId, email }: { userId: string; email: string }) 
     <Notice kind="error" className="mb-6">
       <div className="flex flex-1 flex-col gap-3">
         <p>
-          You need to verify <strong>{email}</strong> before placing an order. No items have been reserved.
+          {t('You need to verify {email} before placing an order. No items have been reserved.', { email })}
         </p>
         <div className="flex flex-wrap gap-3">
           <button
@@ -169,9 +171,9 @@ function UnverifiedNotice({ userId, email }: { userId: string; email: string }) 
               toast(r.message, r.ok ? 'success' : 'error');
             }}
           >
-            {cooldown > 0 ? 'Resend email' : 'Resend verification email'}
+            {cooldown > 0 ? t('Resend email') : t('Resend verification email')}
           </button>
-          <Link to="/auth?tab=verify&redirect=/cart" className="btn-text min-h-10 text-on-error-container underline">Open demo inbox</Link>
+          <Link to="/auth?tab=verify&redirect=/cart" className="btn-text min-h-10 text-on-error-container underline">{t('Open demo inbox')}</Link>
         </div>
       </div>
     </Notice>
@@ -203,27 +205,27 @@ function CartRow({ item, userId, unavailable, onRemove }: { item: CartItem; user
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col justify-between gap-2 sm:flex-row">
           <div className="min-w-0">
-            <h2 className="text-body-lg font-medium">{item.garmentName}</h2>
+            <h2 className="text-body-lg font-medium">{t(item.garmentName)}</h2>
             <p className="text-body-sm text-on-surface-variant">
-              Size {item.size} · {item.colourName}
+              {t('Size {s}', { s: item.size })} · {t(item.colourName)}
             </p>
             <p className="mt-1 text-body-sm text-secondary">{designSummary(item)}</p>
           </div>
           <div className="shrink-0 text-left sm:text-right">
-            <p className="text-body-sm text-secondary">Unit price {formatVND(item.unitPrice)}</p>
+            <p className="text-body-sm text-secondary">{t('Unit price {price}', { price: formatVND(item.unitPrice) })}</p>
             <p className="text-body-lg font-medium">{formatVND(item.unitPrice * item.quantity)}</p>
           </div>
         </div>
         <p className={`label-micro flex items-center gap-1.5 ${unavailable ? 'text-error' : 'text-secondary'}`}>
           <span className={`inline-block h-1.5 w-1.5 ${unavailable ? 'bg-error' : 'bg-secondary'}`} aria-hidden />
-          {!active ? 'Unavailable — product discontinued' : unavailable ? `Insufficient stock — only ${stock} left` : 'In stock'}
+          {!active ? t('Unavailable — garment discontinued') : unavailable ? t('Insufficient stock — only {n} left', { n: stock }) : t('In stock')}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center" role="group" aria-label={`Quantity of ${item.garmentName}`}>
-            <button type="button" className="icon-btn border border-outline-variant" aria-label="Decrease quantity" onClick={() => commit(item.quantity - 1)}>
+          <div className="flex items-center" role="group" aria-label={t('Quantity of {name}', { name: t(item.garmentName) })}>
+            <button type="button" className="icon-btn border border-outline-variant" aria-label={t('Decrease quantity')} onClick={() => commit(item.quantity - 1)}>
               <Minus size={14} />
             </button>
-            <label htmlFor={`qty-${item.id}`} className="sr-only">Quantity</label>
+            <label htmlFor={`qty-${item.id}`} className="sr-only">{t('Quantity')}</label>
             <input
               id={`qty-${item.id}`}
               type="number"
@@ -238,12 +240,12 @@ function CartRow({ item, userId, unavailable, onRemove }: { item: CartItem; user
               onBlur={() => draft !== null && commit(Number(draft))}
               onKeyDown={(e) => e.key === 'Enter' && draft !== null && commit(Number(draft))}
             />
-            <button type="button" className="icon-btn border border-outline-variant" aria-label="Increase quantity" onClick={() => commit(item.quantity + 1)}>
+            <button type="button" className="icon-btn border border-outline-variant" aria-label={t('Increase quantity')} onClick={() => commit(item.quantity + 1)}>
               <Plus size={14} />
             </button>
           </div>
           <button type="button" className="btn-text" onClick={onRemove}>
-            <Trash2 size={14} aria-hidden /> Remove
+            <Trash2 size={14} aria-hidden /> {t('Remove')}
           </button>
         </div>
         {error && (

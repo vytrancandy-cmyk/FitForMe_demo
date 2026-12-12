@@ -22,7 +22,8 @@ export interface DBState {
 }
 
 const KEY = 'ffm.db';
-const VERSION = 5;
+// v6: seed names are English keys, translated when shown (NFR-14)
+const VERSION = 6;
 
 function seed(): DBState {
   const garments = buildSeedGarments();

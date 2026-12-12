@@ -1,6 +1,7 @@
 import type { User, VerificationEmail } from '../types';
 import { getState, setState } from './db';
 import { demoHash, uid } from '../utils/hash';
+import { t, tn } from '../i18n';
 
 const SESSION_KEY = 'ffm.session';
 const INACTIVITY_MS = 60 * 60 * 1000; // NFR-07
@@ -67,7 +68,7 @@ export async function login(email: string, password: string): Promise<LoginResul
   if (recent.length >= MAX_FAILURES) {
     const unlockAt = +new Date(recent[0]) + LOCK_WINDOW_MS;
     const mins = Math.ceil((unlockAt - now) / 60000);
-    return { ok: false, locked: true, error: `Account temporarily locked after 5 failed sign-in attempts. Please try again in ${mins} minute${mins === 1 ? '' : 's'}.` };
+    return { ok: false, locked: true, error: tn(mins, 'Account temporarily locked after 5 failed sign-in attempts. Please try again in {n} minute.', 'Account temporarily locked after 5 failed sign-in attempts. Please try again in {n} minutes.') };
   }
   const user = findUserByEmail(email);
   if (!user || user.passwordHash !== demoHash(password)) {
@@ -75,7 +76,7 @@ export async function login(email: string, password: string): Promise<LoginResul
     const left = MAX_FAILURES - recent.length - 1;
     return {
       ok: false,
-      error: left > 0 ? `Incorrect email or password. ${left} attempt${left === 1 ? '' : 's'} remaining.` : 'Account locked for 15 minutes after 5 failed sign-in attempts.',
+      error: left > 0 ? tn(left, 'Incorrect email or password. {n} attempt remaining.', 'Incorrect email or password. {n} attempts remaining.') : t('Account locked for 15 minutes after 5 failed sign-in attempts.'),
     };
   }
   setState((s) => ({ ...s, loginFailures: { ...s.loginFailures, [key]: [] } }));
@@ -89,19 +90,21 @@ export type RegisterResult =
 
 export async function register(input: { fullName: string; email: string; password: string; confirm: string; consent: boolean }): Promise<RegisterResult> {
   const fieldErrors: Record<string, string> = {};
-  if (!input.fullName.trim()) fieldErrors.fullName = 'Please enter your full name.';
-  if (!EMAIL_RE.test(input.email.trim())) fieldErrors.email = 'Please enter a valid email address.';
+  if (!input.fullName.trim()) fieldErrors.fullName = t('Please enter your full name.');
+  if (!EMAIL_RE.test(input.email.trim())) fieldErrors.email = t('Please enter a valid email address.');
   const r = passwordRules(input.password);
-  if (!r.length || !r.letter || !r.digit) fieldErrors.password = 'Password must be at least 8 characters and include a letter and a number.';
-  if (input.confirm !== input.password) fieldErrors.confirm = 'Passwords do not match.';
-  if (!input.consent) fieldErrors.consent = 'You must agree to the Terms and Privacy Policy.';
+  if (!r.length || !r.letter || !r.digit) fieldErrors.password = t('Password must be at least 8 characters and include a letter and a number.');
+  // FR-03: an empty confirmation is its own error, not just a mismatch
+  if (!input.confirm) fieldErrors.confirm = t('Please confirm your password.');
+  else if (input.confirm !== input.password) fieldErrors.confirm = t('Passwords do not match.');
+  if (!input.consent) fieldErrors.consent = t('You must agree to the Terms and Privacy Policy.');
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
   if (findUserByEmail(input.email)) {
-    return { ok: false, emailTaken: true, fieldErrors: { email: 'This email is already registered. Sign in or reset your password.' } };
+    return { ok: false, emailTaken: true, fieldErrors: { email: t('This email is already registered. Sign in or reset your password.') } };
   }
   await wait(700);
   // Demo hook for AF3 / FR-10: a name containing "#fail" simulates a server failure.
-  if (input.fullName.includes('#fail')) return { ok: false, error: 'We couldn’t create your account right now. Please try again.' };
+  if (input.fullName.includes('#fail')) return { ok: false, error: t('We couldn’t create your account right now. Please try again.') };
   const user: User = {
     id: 'u_' + uid(),
     fullName: input.fullName.trim(),
@@ -141,12 +144,12 @@ export function resendCooldownLeft(userId: string): number {
 
 export function resendVerification(userId: string): { ok: boolean; message: string } {
   const user = getState().users.find((u) => u.id === userId);
-  if (!user) return { ok: false, message: 'Account not found.' };
-  if (user.verified) return { ok: false, message: 'This email is already verified.' };
+  if (!user) return { ok: false, message: t('Account not found.') };
+  if (user.verified) return { ok: false, message: t('This email is already verified.') };
   const left = resendCooldownLeft(userId);
-  if (left > 0) return { ok: false, message: `Please wait ${Math.ceil(left / 1000)} seconds before resending.` };
+  if (left > 0) return { ok: false, message: t('Please wait {s} seconds before resending.', { s: Math.ceil(left / 1000) }) };
   sendVerificationEmail(user);
-  return { ok: true, message: `A new verification email has been sent to ${user.email}.` };
+  return { ok: true, message: t('A new verification email has been sent to {email}.', { email: user.email }) };
 }
 
 export type VerifyResult = { status: 'verified' | 'expired' | 'used' | 'invalid'; userId?: string };

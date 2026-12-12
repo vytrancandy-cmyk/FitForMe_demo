@@ -12,6 +12,7 @@ import { ALL_SIZES, COLOURS } from '../data/garments';
 import type { Category, Garment, Size } from '../types';
 import { formatVND } from '../utils/format';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { t, tn } from '../i18n';
 
 const PAGE_SIZE = 20; // FR-11
 const CATS: Category[] = ['tshirt', 'hoodie', 'trousers', 'jumpsuit'];
@@ -20,7 +21,7 @@ type Sort = 'newest' | 'price-asc' | 'price-desc';
 const normalise = (s: string) => s.toLocaleLowerCase('vi').normalize('NFC');
 
 export default function CataloguePage() {
-  useDocumentTitle('Catalogue');
+  useDocumentTitle(t('Catalogue'));
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
   const [showFilters, setShowFilters] = useState(false);
@@ -65,12 +66,14 @@ export default function CataloguePage() {
     update({ [key]: (list.includes(value) ? list.filter((x) => x !== value) : [...list, value]).join(',') });
 
   const filtersActive = !!(q || types.length || sizes.length || colours.length || minPrice || maxPrice);
-  const priceError = minPrice && maxPrice && Number(minPrice) > Number(maxPrice) ? 'Minimum price must be lower than maximum price.' : '';
+  const priceError = minPrice && maxPrice && Number(minPrice) > Number(maxPrice) ? t('Minimum price must be lower than maximum price.') : '';
 
   const results = useMemo(() => {
     const nq = normalise(q.trim());
+    // FR-13: match the shown (translated) text and the original text
+    const matches = (s: string) => normalise(s).includes(nq) || normalise(t(s)).includes(nq);
     const list = garments.filter((g) => {
-      if (nq && !normalise(g.name).includes(nq) && !normalise(g.description).includes(nq)) return false; // FR-13
+      if (nq && !matches(g.name) && !matches(g.description)) return false;
       if (types.length && !types.includes(g.category)) return false;
       // size + colour must match the same garment (FR-14) — an available combination of both
       if (sizes.length && !g.sizes.some((s) => sizes.includes(s))) return false;
@@ -98,22 +101,22 @@ export default function CataloguePage() {
   const filterPanel = (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between">
-        <h2 className="label-caps">Filters</h2>
+        <h2 className="label-caps">{t('Filters')}</h2>
         <button type="button" className="btn-text min-h-0" disabled={!filtersActive} onClick={() => setParams(sort !== 'newest' ? { sort } : {}, { replace: true })}>
-          Clear filters
+          {t('Clear filters')}
         </button>
       </div>
       <fieldset className="flex flex-col gap-3">
-        <legend className="label-caps mb-3 text-on-surface-variant">Product type</legend>
+        <legend className="label-caps mb-3 text-on-surface-variant">{t('Garment type')}</legend>
         {CATS.map((c) => (
           <label key={c} className="flex min-h-8 cursor-pointer items-center gap-3 text-body-sm">
             <input type="checkbox" className="h-4 w-4" checked={types.includes(c)} onChange={() => toggle('type', types, c)} />
-            {CATEGORY_LABEL[c]} <span className="text-secondary">({countsByType(c)})</span>
+            {t(CATEGORY_LABEL[c])} <span className="text-secondary">({countsByType(c)})</span>
           </label>
         ))}
       </fieldset>
       <fieldset>
-        <legend className="label-caps mb-3 text-on-surface-variant">Size</legend>
+        <legend className="label-caps mb-3 text-on-surface-variant">{t('Size')}</legend>
         <div className="grid grid-cols-3 gap-2">
           {ALL_SIZES.map((s) => (
             <button
@@ -129,23 +132,23 @@ export default function CataloguePage() {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="label-caps mb-3 text-on-surface-variant">Colour</legend>
+        <legend className="label-caps mb-3 text-on-surface-variant">{t('Colour')}</legend>
         <div className="flex flex-wrap gap-2">
           {usedColours.map((c) => (
-            <SwatchButton key={c.id} colour={c} selected={colours.includes(c.id)} onClick={() => toggle('colour', colours, c.id)} label={`Filter by colour ${c.name}`} />
+            <SwatchButton key={c.id} colour={{ ...c, name: t(c.name) }} selected={colours.includes(c.id)} onClick={() => toggle('colour', colours, c.id)} label={t('Filter by colour {name}', { name: t(c.name) })} />
           ))}
         </div>
-        {colours.length > 0 && <p className="mt-2 text-body-sm text-secondary">{colours.map((c) => COLOURS[c]?.name).join(', ')}</p>}
+        {colours.length > 0 && <p className="mt-2 text-body-sm text-secondary">{colours.map((c) => t(COLOURS[c]?.name ?? c)).join(', ')}</p>}
       </fieldset>
       <fieldset>
-        <legend className="label-caps mb-3 text-on-surface-variant">Price range (₫)</legend>
+        <legend className="label-caps mb-3 text-on-surface-variant">{t('Price range (₫)')}</legend>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="min-price" className="label-micro mb-1 block text-secondary">Min</label>
+            <label htmlFor="min-price" className="label-micro mb-1 block text-secondary">{t('Min')}</label>
             <input id="min-price" type="number" min={0} step={10000} inputMode="numeric" className="field" placeholder="0" value={minPrice} aria-invalid={!!priceError} onChange={(e) => update({ min: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="max-price" className="label-micro mb-1 block text-secondary">Max</label>
+            <label htmlFor="max-price" className="label-micro mb-1 block text-secondary">{t('Max')}</label>
             <input id="max-price" type="number" min={0} step={10000} inputMode="numeric" className="field" placeholder="2.000.000" value={maxPrice} aria-invalid={!!priceError} onChange={(e) => update({ max: e.target.value })} />
           </div>
         </div>
@@ -157,7 +160,7 @@ export default function CataloguePage() {
   return (
     <CustomerLayout>
       <div className="container-page grid grid-cols-1 gap-8 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
-        <aside className="hidden lg:col-span-3 lg:block xl:col-span-2" aria-label="Product filters">
+        <aside className="hidden lg:col-span-3 lg:block xl:col-span-2" aria-label={t('Garment filters')}>
           <div className="sticky top-24">{filterPanel}</div>
         </aside>
 
@@ -165,50 +168,49 @@ export default function CataloguePage() {
           <div className="flex flex-col gap-5 border-b border-outline-variant pb-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 id="catalogue-title" className="text-headline-m md:text-headline-lg">Catalogue</h1>
+                <h1 id="catalogue-title" className="text-headline-m md:text-headline-lg">{t('Catalogue')}</h1>
                 <p className="mt-1 text-body-sm text-secondary" aria-live="polite">
-                  {status === 'ready' ? (results.length ? `Showing ${results.length} customisable product${results.length === 1 ? '' : 's'}` : 'No matching products') : 'Loading catalogue…'}
+                  {status === 'ready' ? (results.length ? tn(results.length, 'Showing {n} customisable garment', 'Showing {n} customisable garments') : t('No matching garments')) : t('Loading catalogue…')}
                 </p>
               </div>
               <div className="flex items-end gap-2">
                 <button type="button" className="btn-secondary lg:hidden" onClick={() => setShowFilters(true)}>
-                  <SlidersHorizontal size={16} aria-hidden /> Filters
+                  <SlidersHorizontal size={16} aria-hidden /> {t('Filters')}
                 </button>
                 <div>
-                  <label htmlFor="sort-select" className="label-micro mb-1 block text-secondary">Sort</label>
+                  <label htmlFor="sort-select" className="label-micro mb-1 block text-secondary">{t('Sort')}</label>
                   <select id="sort-select" className="field min-w-48" value={sort} onChange={(e) => update({ sort: e.target.value === 'newest' ? null : e.target.value })}>
-                    <option value="newest">Newest</option>
-                    <option value="price-asc">Price: low to high</option>
-                    <option value="price-desc">Price: high to low</option>
+                    <option value="newest">{t('Newest')}</option>
+                    <option value="price-asc">{t('Price: low to high')}</option>
+                    <option value="price-desc">{t('Price: high to low')}</option>
                   </select>
                 </div>
               </div>
             </div>
+            {/* W9 / FR-13: press Enter to search; there is no separate Search button. */}
             <form
               role="search"
-              className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 update({ q: qDraft.trim() });
               }}
             >
-              <label htmlFor="catalogue-search" className="sr-only">Search by name or description</label>
-              <div className="relative flex-1">
+              <label htmlFor="catalogue-search" className="sr-only">{t('Search by name or description')}</label>
+              <div className="relative">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary" aria-hidden />
-                <input id="catalogue-search" type="search" className="field pl-9" placeholder="Search by name or description, e.g. hoodie" value={qDraft} onChange={(e) => setQDraft(e.target.value)} />
+                <input id="catalogue-search" type="search" enterKeyHint="search" className="field pl-9" placeholder={t('Search by name or description, then press Enter')} value={qDraft} onChange={(e) => setQDraft(e.target.value)} />
               </div>
-              <button type="submit" className="btn-primary">Search</button>
             </form>
             {filtersActive && (
               <div className="flex flex-wrap items-center gap-2">
                 {q && <FilterChip label={`“${q}”`} onRemove={() => update({ q: null })} />}
-                {types.map((t) => <FilterChip key={t} label={CATEGORY_LABEL[t]} onRemove={() => toggle('type', types, t)} />)}
-                {sizes.map((s) => <FilterChip key={s} label={`Size ${s}`} onRemove={() => toggle('size', sizes, s)} />)}
-                {colours.map((c) => <FilterChip key={c} label={COLOURS[c]?.name ?? c} onRemove={() => toggle('colour', colours, c)} />)}
-                {minPrice && <FilterChip label={`From ${formatVND(+minPrice)}`} onRemove={() => update({ min: null })} />}
-                {maxPrice && <FilterChip label={`Up to ${formatVND(+maxPrice)}`} onRemove={() => update({ max: null })} />}
+                {types.map((ty) => <FilterChip key={ty} label={t(CATEGORY_LABEL[ty])} onRemove={() => toggle('type', types, ty)} />)}
+                {sizes.map((s) => <FilterChip key={s} label={t('Size {s}', { s })} onRemove={() => toggle('size', sizes, s)} />)}
+                {colours.map((c) => <FilterChip key={c} label={t(COLOURS[c]?.name ?? c)} onRemove={() => toggle('colour', colours, c)} />)}
+                {minPrice && <FilterChip label={t('From {price}', { price: formatVND(+minPrice) })} onRemove={() => update({ min: null })} />}
+                {maxPrice && <FilterChip label={t('Up to {price}', { price: formatVND(+maxPrice) })} onRemove={() => update({ max: null })} />}
                 <button type="button" className="btn-text min-h-8" onClick={() => setParams(sort !== 'newest' ? { sort } : {}, { replace: true })}>
-                  Clear filters
+                  {t('Clear filters')}
                 </button>
               </div>
             )}
@@ -228,18 +230,18 @@ export default function CataloguePage() {
                 ))}
               </div>
             )}
-            {status === 'error' && <ErrorState message="We couldn’t load the catalogue. Please check your connection and try again." onRetry={load} />}
+            {status === 'error' && <ErrorState message={t('We couldn’t load the catalogue. Please check your connection and try again.')} onRetry={load} />}
             {status === 'ready' && results.length === 0 && (
               <EmptyState
                 icon={<SearchX size={32} />}
-                title="No products match your search"
+                title={t('No garments match your search')}
                 action={
                   <button type="button" className="btn-primary" onClick={() => setParams({}, { replace: true })}>
-                    Clear filters
+                    {t('Clear filters')}
                   </button>
                 }
               >
-                Try a different keyword or remove some filters.
+                {t('Try a different keyword or remove some filters.')}
               </EmptyState>
             )}
             {status === 'ready' && results.length > 0 && (
@@ -250,12 +252,12 @@ export default function CataloguePage() {
                   ))}
                 </div>
                 {pages > 1 && (
-                  <nav aria-label="Pagination" className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-outline-variant pt-6">
+                  <nav aria-label={t('Pagination')} className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-outline-variant pt-6">
                     <p className="label-caps text-secondary">
-                      Page {current} of {pages}
+                      {t('Page {current} of {pages}', { current, pages })}
                     </p>
                     <div className="flex gap-1">
-                      <button type="button" className="icon-btn border border-outline-variant" aria-label="Previous page" disabled={current === 1} onClick={() => update({ page: String(current - 1) }, false)}>
+                      <button type="button" className="icon-btn border border-outline-variant" aria-label={t('Previous page')} disabled={current === 1} onClick={() => update({ page: String(current - 1) }, false)}>
                         <ChevronLeft size={16} />
                       </button>
                       {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
@@ -263,7 +265,7 @@ export default function CataloguePage() {
                           key={p}
                           type="button"
                           aria-current={p === current ? 'page' : undefined}
-                          aria-label={`Page ${p}`}
+                          aria-label={t('Page {p}', { p })}
                           onClick={() => {
                             update({ page: String(p) }, false);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -273,7 +275,7 @@ export default function CataloguePage() {
                           {p}
                         </button>
                       ))}
-                      <button type="button" className="icon-btn border border-outline-variant" aria-label="Next page" disabled={current === pages} onClick={() => update({ page: String(current + 1) }, false)}>
+                      <button type="button" className="icon-btn border border-outline-variant" aria-label={t('Next page')} disabled={current === pages} onClick={() => update({ page: String(current + 1) }, false)}>
                         <ChevronRight size={16} />
                       </button>
                     </div>
@@ -286,19 +288,19 @@ export default function CataloguePage() {
       </div>
 
       {showFilters && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Product filters">
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label={t('Garment filters')}>
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
           <div className="animate-fade-in relative ml-auto flex h-full w-full max-w-sm flex-col bg-surface-container-lowest">
             <div className="flex items-center justify-between border-b border-outline-variant px-5 py-3">
-              <span className="text-headline-md">Filters</span>
-              <button type="button" className="icon-btn" aria-label="Close filters" onClick={() => setShowFilters(false)} autoFocus>
+              <span className="text-headline-md">{t('Filters')}</span>
+              <button type="button" className="icon-btn" aria-label={t('Close filters')} onClick={() => setShowFilters(false)} autoFocus>
                 <X size={20} />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{filterPanel}</div>
             <div className="border-t border-outline-variant p-5">
               <button type="button" className="btn-primary w-full" onClick={() => setShowFilters(false)}>
-                Show {results.length} product{results.length === 1 ? '' : 's'}
+                {tn(results.length, 'Show {n} garment', 'Show {n} garments')}
               </button>
             </div>
           </div>
@@ -312,7 +314,7 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
   return (
     <span className="chip border border-outline-variant bg-surface-container-lowest py-1 text-on-surface">
       {label}
-      <button type="button" onClick={onRemove} aria-label={`Remove filter ${label}`} className="ml-1 hover:opacity-70">
+      <button type="button" onClick={onRemove} aria-label={t('Remove filter {label}', { label })} className="ml-1 hover:opacity-70">
         <X size={12} />
       </button>
     </span>

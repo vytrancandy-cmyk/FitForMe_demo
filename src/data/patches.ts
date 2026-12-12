@@ -64,7 +64,7 @@ export function buildSeedPatches(): Patch[] {
     },
     {
       id: 'p06',
-      name: 'Hoa sen',
+      name: 'Lotus',
       image: svg(
         '<circle cx="50" cy="50" r="47" fill="#f7e1e6" stroke="#b03a5b" stroke-width="3"/><g fill="#d7577a" stroke="#8c2340" stroke-width="1.5"><path d="M50 22 C60 36 60 56 50 70 C40 56 40 36 50 22Z"/><path d="M28 38 C42 42 50 56 50 70 C36 66 28 52 28 38Z"/><path d="M72 38 C58 42 50 56 50 70 C64 66 72 52 72 38Z"/></g><path d="M24 74 Q50 84 76 74" stroke="#3d7a4a" stroke-width="4" fill="none"/>',
       ),

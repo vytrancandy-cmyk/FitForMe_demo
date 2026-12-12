@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { t } from '../../i18n';
 
 interface Props {
   id: string;
@@ -34,7 +35,7 @@ export function PasswordField({ id, label, value, onChange, autoComplete, error,
           type="button"
           className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-secondary hover:text-on-surface"
           onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? t('Hide password') : t('Show password')}
           aria-pressed={show}
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}

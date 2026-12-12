@@ -4,6 +4,7 @@ import type { DesignElement, Patch, PrintArea } from '../../types';
 import { FONTS, INK_COLOURS, MAX_TEXT_CHARS, MAX_TEXT_PT, MIN_TEXT_PT, isInsideArea, measureText, rotatedHalfExtents } from '../../utils/design';
 import { SwatchButton } from '../common/Swatch';
 import { cm, formatVND, clamp } from '../../utils/format';
+import { t } from '../../i18n';
 
 /** Keep an element inside the area by nudging its centre; returns null if it cannot fit at all. */
 export function placeWithin(el: DesignElement, area: PrintArea): DesignElement | null {
@@ -28,11 +29,12 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
   const [textMsg, setTextMsg] = useState('');
   const [sizeMsg, setSizeMsg] = useState('');
   const [sizeDraft, setSizeDraft] = useState<string | null>(null);
+  const maxMsg = t('Maximum {n} characters', { n: MAX_TEXT_CHARS });
 
   const apply = (n: DesignElement, key: string) => {
     const placed = placeWithin(n, area);
     if (!placed) {
-      onReject('The element exceeds the print area. Reduce its size or content.');
+      onReject(t('The element exceeds the print area. Reduce its size or content.'));
       return false;
     }
     onUpdate(placed, key);
@@ -40,38 +42,51 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
   };
 
   const el = element;
+  const typeLabel = el ? (el.type === 'text' ? t('Text') : el.type === 'patch' ? t('Patch') : t('Image')) : t('No element selected');
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-headline-md">Element properties</h2>
-        <p className="label-caps mt-1 text-secondary">
-          {el ? (el.type === 'text' ? 'Text' : el.type === 'patch' ? 'Patch' : 'Image') : 'No element selected'}
-        </p>
+        <h2 className="text-headline-md">{t('Element properties')}</h2>
+        <p className="label-caps mt-1 text-secondary">{typeLabel}</p>
       </div>
 
-      {!el && <p className="text-body-sm text-secondary">Select an element on the garment to edit it, or use the tools on the left to add text, an image or a patch.</p>}
+      {!el && <p className="text-body-sm text-secondary">{t('Select an element on the garment to edit it, or use the tools on the left to add text, an image or a patch.')}</p>}
 
       {el?.type === 'text' && (
         <>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="text-content" className="label-caps text-on-surface-variant">Content</label>
+              <label htmlFor="text-content" className="label-caps text-on-surface-variant">{t('Content')}</label>
               <span className={`label-micro ${(el.text ?? '').length >= MAX_TEXT_CHARS ? 'text-error' : 'text-secondary'}`}>
                 {(el.text ?? '').length} / {MAX_TEXT_CHARS}
               </span>
             </div>
+            {/* AC-18 / FR-20: the browser blocks the 201st character; the existing text is kept. */}
             <textarea
               id="text-content"
               rows={3}
               className="field resize-y"
               value={el.text}
+              maxLength={MAX_TEXT_CHARS}
               aria-describedby="text-msg"
+              onBeforeInput={(e) => {
+                const ta = e.currentTarget;
+                const selected = ta.selectionEnd - ta.selectionStart;
+                if (ta.value.length - selected >= MAX_TEXT_CHARS) setTextMsg(maxMsg);
+              }}
+              onPaste={(e) => {
+                const ta = e.currentTarget;
+                const pasted = e.clipboardData.getData('text').length;
+                if (ta.value.length - (ta.selectionEnd - ta.selectionStart) + pasted > MAX_TEXT_CHARS) setTextMsg(maxMsg);
+              }}
               onChange={(e) => {
-                let v = e.target.value;
+                const v = e.target.value;
+                // Safety net only: never replace the text with a cut or empty value.
                 if (v.length > MAX_TEXT_CHARS) {
-                  v = v.slice(0, MAX_TEXT_CHARS);
-                  setTextMsg(`Maximum ${MAX_TEXT_CHARS} characters`);
-                } else setTextMsg(v.length === MAX_TEXT_CHARS ? `Maximum ${MAX_TEXT_CHARS} characters` : '');
+                  setTextMsg(maxMsg);
+                  return;
+                }
+                setTextMsg(v.length === MAX_TEXT_CHARS ? maxMsg : '');
                 const dims = measureText(v, el.font, el.sizePt ?? 24);
                 apply({ ...el, text: v, ...dims }, `text:${el.id}`);
               }}
@@ -80,7 +95,7 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="text-font" className="field-label">Font</label>
+              <label htmlFor="text-font" className="field-label">{t('Font')}</label>
               <select
                 id="text-font"
                 className="field"
@@ -88,12 +103,12 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
                 onChange={(e) => apply({ ...el, font: e.target.value, ...measureText(el.text ?? '', e.target.value, el.sizePt ?? 24) }, `font:${el.id}`)}
               >
                 {FONTS.map((f) => (
-                  <option key={f.id} value={f.id}>{f.label}</option>
+                  <option key={f.id} value={f.id}>{t(f.label)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label htmlFor="text-size" className="field-label">Font size (pt)</label>
+              <label htmlFor="text-size" className="field-label">{t('Text size (pt)')}</label>
               <input
                 id="text-size"
                 type="number"
@@ -109,7 +124,7 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
                   const n = Number(e.target.value);
                   if (!e.target.value || Number.isNaN(n)) return;
                   if (n < MIN_TEXT_PT) {
-                    setSizeMsg(`Minimum font size is ${MIN_TEXT_PT} pt`);
+                    setSizeMsg(t('Minimum text size is {n} pt', { n: MIN_TEXT_PT }));
                     return;
                   }
                   const sz = Math.min(MAX_TEXT_PT, n);
@@ -128,10 +143,10 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
           </div>
           <p id="size-msg" className={sizeMsg ? 'field-error -mt-4' : 'sr-only'} aria-live="polite">{sizeMsg}</p>
           <fieldset>
-            <legend className="field-label">Ink colour</legend>
+            <legend className="field-label">{t('Ink colour')}</legend>
             <div className="flex flex-wrap gap-2">
               {INK_COLOURS.map((c) => (
-                <SwatchButton key={c.hex} colour={c} selected={el.color?.toUpperCase() === c.hex} onClick={() => apply({ ...el, color: c.hex }, `color:${el.id}`)} />
+                <SwatchButton key={c.hex} colour={{ ...c, name: t(c.name) }} selected={el.color?.toUpperCase() === c.hex} onClick={() => apply({ ...el, color: c.hex }, `color:${el.id}`)} />
               ))}
             </div>
           </fieldset>
@@ -143,12 +158,12 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
           <div className="flex items-center gap-3 border border-outline-variant bg-surface-container-low p-3">
             <img src={el.src} alt="" className="h-12 w-12 object-contain" />
             <div className="min-w-0">
-              <p className="truncate text-body-sm font-medium">{el.name}</p>
+              <p className="truncate text-body-sm font-medium">{el.type === 'patch' ? t(el.name ?? '') : el.name}</p>
               {el.type === 'patch' && <p className="text-body-sm text-secondary">{formatVND(el.patchPrice ?? 0)}</p>}
             </div>
           </div>
           <div>
-            <label htmlFor="el-width" className="field-label">Print width (cm)</label>
+            <label htmlFor="el-width" className="field-label">{t('Print width (cm)')}</label>
             <input
               id="el-width"
               type="number"
@@ -162,7 +177,7 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
                 apply({ ...el, w, h: (el.h / el.w) * w }, `w:${el.id}`);
               }}
             />
-            <p className="mt-1 text-body-sm text-secondary">Aspect ratio is kept.</p>
+            <p className="mt-1 text-body-sm text-secondary">{t('Aspect ratio is kept.')}</p>
           </div>
         </>
       )}
@@ -171,35 +186,35 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
         <>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label htmlFor="el-rot" className="label-caps text-on-surface-variant">Rotation</label>
+              <label htmlFor="el-rot" className="label-caps text-on-surface-variant">{t('Rotation')}</label>
               <span className="label-micro text-secondary">{el.rotation}°</span>
             </div>
             <input id="el-rot" type="range" min={-180} max={180} step={1} className="w-full" value={el.rotation} onChange={(e) => apply({ ...el, rotation: Number(e.target.value) }, `rot:${el.id}`)} />
           </div>
           <dl className="grid grid-cols-2 gap-px border border-outline-variant bg-outline-variant text-body-sm">
             <div className="bg-surface-container-lowest p-3">
-              <dt className="label-micro text-secondary">Print size</dt>
+              <dt className="label-micro text-secondary">{t('Print size')}</dt>
               <dd className="mt-1 font-medium">
                 {cm(el.w)} × {cm(el.h)} cm
               </dd>
             </div>
             <div className="bg-surface-container-lowest p-3">
-              <dt className="label-micro text-secondary">Position (centre)</dt>
+              <dt className="label-micro text-secondary">{t('Position (centre)')}</dt>
               <dd className="mt-1 font-medium">
                 {cm(el.x)}, {cm(el.y)} cm
               </dd>
             </div>
           </dl>
           <button type="button" className="btn-secondary w-full" onClick={() => onDelete(el.id)}>
-            <Trash2 size={16} aria-hidden /> Delete element
+            <Trash2 size={16} aria-hidden /> {t('Delete element')}
           </button>
         </>
       )}
 
       <div ref={patchLibraryRef} tabIndex={-1} className="border-t border-outline-variant pt-6 outline-none" id="patch-library">
-        <h3 className="label-caps mb-3">Patch library</h3>
+        <h3 className="label-caps mb-3">{t('Patch library')}</h3>
         {patches.length === 0 ? (
-          <p className="text-body-sm text-secondary">The patch library is empty.</p>
+          <p className="text-body-sm text-secondary">{t('The patch library is empty.')}</p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
             {patches.map((p) => (
@@ -208,10 +223,10 @@ export function PropertiesPanel({ element, area, patches, onUpdate, onReject, on
                 type="button"
                 onClick={() => onAddPatch(p)}
                 className="flex flex-col items-center gap-2 border border-outline-variant bg-surface-container-lowest p-3 text-center transition-colors hover:border-primary"
-                aria-label={`Add patch ${p.name}, ${formatVND(p.price)}`}
+                aria-label={t('Add patch {name}, {price}', { name: t(p.name), price: formatVND(p.price) })}
               >
                 <img src={p.image} alt="" className="h-14 w-full object-contain" />
-                <span className="text-body-sm leading-tight">{p.name}</span>
+                <span className="text-body-sm leading-tight">{t(p.name)}</span>
                 <span className="label-micro text-secondary">
                   {p.widthCm}×{p.heightCm} cm · {formatVND(p.price)}
                 </span>
