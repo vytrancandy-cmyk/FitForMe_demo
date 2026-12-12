@@ -10,6 +10,7 @@ import { comboStock } from '../services/catalogService';
 import { useDesign } from '../context/DesignContext';
 import { useUI } from '../context/UIContext';
 import { CATEGORY_LABEL } from '../data/silhouettes';
+import { SIZE_CHART } from '../data/sizeChart';
 import { formatVND, cm } from '../utils/format';
 import type { Side, Size } from '../types';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -52,6 +53,7 @@ export default function GarmentDetailsPage() {
   const colour = garment.colours.find((c) => c.id === colourId) ?? garment.colours[0];
   const stock = size ? comboStock(garment, colour.id, size) : 0;
   const canCustomise = !!size && stock > 0;
+  const chart = SIZE_CHART[garment.category];
 
   const onCustomise = async () => {
     if (!canCustomise || !size) return;
@@ -192,36 +194,34 @@ export default function GarmentDetailsPage() {
 
             <details className="group border border-outline-variant bg-surface-container-lowest">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-4 text-label-caps uppercase">
-                {t('Stock by size–colour')}
+                {t('Size chart guide')}
                 <span className="text-secondary group-open:rotate-45 transition-transform" aria-hidden>+</span>
               </summary>
               <div className="overflow-x-auto border-t border-outline-variant">
                 <table className="w-full text-body-sm">
-                  <caption className="sr-only">{t('Stock quantity for each size and colour combination')}</caption>
+                  <caption className="sr-only">{t('Garment measurements in cm for each size')}</caption>
                   <thead>
                     <tr className="text-left">
-                      <th scope="col" className="label-micro px-4 py-2 text-secondary">{t('Colour')}</th>
-                      {garment.sizes.map((s) => (
-                        <th key={s} scope="col" className="label-micro px-2 py-2 text-right text-secondary">{s}</th>
+                      <th scope="col" className="label-micro px-4 py-2 text-secondary">{t('Size')}</th>
+                      {chart.columns.map((col) => (
+                        <th key={col} scope="col" className="label-micro px-2 py-2 text-right text-secondary">{t(col)}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {garment.colours.map((c) => (
-                      <tr key={c.id} className="border-t border-outline-variant">
-                        <th scope="row" className="px-4 py-2 text-left font-normal">{t(c.name)}</th>
-                        {garment.sizes.map((s) => {
-                          const st = comboStock(garment, c.id, s);
-                          return (
-                            <td key={s} className={`px-2 py-2 text-right ${st === 0 ? 'text-error' : ''}`}>
-                              {st === 0 ? t('Out') : st}
-                            </td>
-                          );
-                        })}
+                    {garment.sizes.map((s) => (
+                      <tr key={s} className={`border-t border-outline-variant ${size === s ? 'bg-surface-container-low font-medium' : ''}`} aria-current={size === s ? 'true' : undefined}>
+                        <th scope="row" className="px-4 py-2 text-left font-medium">{s}</th>
+                        {chart.rows[s].map((v, i) => (
+                          <td key={chart.columns[i]} className="px-2 py-2 text-right tabular-nums">{v}</td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                <p className="border-t border-outline-variant px-4 py-3 text-body-sm text-secondary">
+                  {t('Measurements in cm, taken with the garment laid flat. Allow ±1–2 cm.')}
+                </p>
               </div>
             </details>
 
