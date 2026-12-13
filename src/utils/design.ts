@@ -1,4 +1,4 @@
-import type { DesignElement, PrintArea } from '../types';
+import type { DesignElement, PrintArea } from '../models/types';
 
 export const PT_TO_CM = 0.035278;
 export const MIN_TEXT_PT = 6; // FR-20
