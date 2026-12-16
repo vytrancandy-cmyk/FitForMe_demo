@@ -44,9 +44,9 @@ export default function AdminOrdersPage() {
         <p className="label-caps text-secondary">{t('Order fulfilment')}</p>
         <h1 className="mt-1 text-headline-m md:text-headline-lg">{t('Manage orders')}</h1>
       </div>
-      <div className="grid grid-cols-1 gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
-        <section aria-label={t('Order list')} className="min-w-0">
-          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className={`grid grid-cols-1 items-start gap-6 ${orderId ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
+        <section aria-label={t('Order list')} className="@container min-w-0">
+          <div className="mb-4 grid grid-cols-1 gap-3 @lg:grid-cols-[1fr_auto_auto]">
             <div className="relative">
               <label htmlFor="order-search" className="sr-only">{t('Search by order number or customer name')}</label>
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary" aria-hidden />
@@ -78,25 +78,25 @@ export default function AdminOrdersPage() {
             <EmptyState icon={<SearchX size={28} />} title={t('No orders found')}>{t('No orders match your search or filters.')}</EmptyState>
           ) : (
             <>
-              <div className="hidden overflow-x-auto border border-outline-variant bg-surface-container-lowest xl:block">
+              <div className="hidden overflow-x-auto border border-outline-variant bg-surface-container-lowest @2xl:block">
                 <table className="w-full text-body-sm">
                   <caption className="sr-only">{t('Order list, newest first')}</caption>
                   <thead className="border-b border-outline-variant">
                     <tr className="text-left">
                       {['Order number', 'Customer', 'Order date', 'Total', 'Status', ''].map((h, i) => (
-                        <th key={i} scope="col" className="label-micro px-4 py-3 text-secondary">{h ? t(h) : <span className="sr-only">{t('Actions')}</span>}</th>
+                        <th key={i} scope="col" className="label-micro px-3 py-3 text-secondary">{h ? t(h) : <span className="sr-only">{t('Actions')}</span>}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-outline-variant">
                     {list.map((o) => (
                       <tr key={o.id} className={o.id === orderId ? 'bg-surface-container-low' : 'hover:bg-surface-container-low'}>
-                        <td className="whitespace-nowrap px-4 py-3 font-medium">#{o.id}</td>
-                        <td className="px-4 py-3">{o.customerName}</td>
-                        <td className="px-4 py-3">{formatDate(o.createdAt)}</td>
-                        <td className="whitespace-nowrap px-4 py-3">{formatVND(o.total)}</td>
-                        <td className="px-4 py-3"><StatusPill tone={statusTone(o.status)}>{t(STATUS_LABEL[o.status])}</StatusPill></td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="whitespace-nowrap px-3 py-3 font-medium">#{o.id}</td>
+                        <td className="px-3 py-3">{o.customerName}</td>
+                        <td className="px-3 py-3">{formatDate(o.createdAt)}</td>
+                        <td className="whitespace-nowrap px-3 py-3">{formatVND(o.total)}</td>
+                        <td className="px-3 py-3"><StatusPill tone={statusTone(o.status)}>{t(STATUS_LABEL[o.status])}</StatusPill></td>
+                        <td className="px-3 py-3 text-right">
                           <Link to={`/admin/orders/${o.id}`} className="btn-text min-h-9 text-on-surface" aria-current={o.id === orderId ? 'true' : undefined}>
                             {o.id === orderId ? t('Viewing') : t('View')} <ArrowRight size={12} aria-hidden />
                             <span className="sr-only">{t('order {id}', { id: o.id })}</span>
@@ -107,11 +107,11 @@ export default function AdminOrdersPage() {
                   </tbody>
                 </table>
               </div>
-              <ul className="flex flex-col gap-2 xl:hidden">
+              <ul className="flex flex-col gap-2 @2xl:hidden">
                 {list.map((o) => (
                   <li key={o.id}>
-                    <Link to={`/admin/orders/${o.id}`} className={`flex flex-col gap-1 border p-4 text-body-sm ${o.id === orderId ? 'border-primary' : 'border-outline-variant'} bg-surface-container-lowest`}>
-                      <span className="flex justify-between gap-2">
+                    <Link to={`/admin/orders/${o.id}`} aria-current={o.id === orderId ? 'true' : undefined} className={`flex flex-col gap-1 border p-4 text-body-sm ${o.id === orderId ? 'border-primary bg-surface-container-low' : 'border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low'}`}>
+                      <span className="flex flex-wrap justify-between gap-2">
                         <span className="font-medium">#{o.id}</span>
                         <StatusPill tone={statusTone(o.status)}>{t(STATUS_LABEL[o.status])}</StatusPill>
                       </span>
@@ -126,17 +126,17 @@ export default function AdminOrdersPage() {
           )}
         </section>
 
-        <section aria-label={t('Order details')} className="min-w-0">
-          {orderId && !selected ? (
-            <EmptyState title={t('Order not found')} action={<button type="button" className="btn-secondary" onClick={() => navigate('/admin/orders')}>{t('Close')}</button>}>
-              {t('Order {id} doesn’t exist.', { id: orderId })}
-            </EmptyState>
-          ) : selected ? (
-            <OrderDetail order={selected} onClose={() => navigate('/admin/orders')} />
-          ) : (
-            <div className="hidden border border-dashed border-outline-variant p-10 text-center text-body-sm text-secondary 2xl:block">{t('Select an order to see its details and status timeline.')}</div>
-          )}
-        </section>
+        {orderId && (
+          <section aria-label={t('Order details')} className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            {selected ? (
+              <OrderDetail order={selected} onClose={() => navigate('/admin/orders')} />
+            ) : (
+              <EmptyState title={t('Order not found')} action={<button type="button" className="btn-secondary" onClick={() => navigate('/admin/orders')}>{t('Close')}</button>}>
+                {t('Order {id} doesn’t exist.', { id: orderId })}
+              </EmptyState>
+            )}
+          </section>
+        )}
       </div>
     </AdminLayout>
   );
@@ -176,9 +176,9 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
   const futureSteps = order.status === 'Cancelled' ? [] : STATUS_FLOW.filter((s) => !reached.has(s));
 
   return (
-    <article className="animate-fade-in flex flex-col gap-6 border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 2xl:sticky 2xl:top-24">
+    <article className="animate-fade-in flex flex-col gap-6 border border-outline-variant bg-surface-container-lowest p-5 sm:p-6">
       <header className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 break-words">
           <p className="label-caps text-secondary">{t('Order details · Payment: {status}', { status: t(order.paymentStatus) })}</p>
           <h2 className="mt-1 text-headline-md">
             #{order.id} — {order.customerName}
@@ -239,7 +239,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
         </p>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 text-body-sm sm:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 text-body-sm">
         <div>
           <h3 className="label-caps mb-2">{t('Delivery address')}</h3>
           {order.shipping ? (
