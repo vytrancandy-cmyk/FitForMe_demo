@@ -59,10 +59,7 @@ export default function HomePage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
-              <button type="button" className="btn-primary" onClick={start}>
-                {design ? t('Continue designing') : t('Start designing')}
-              </button>
-              <Link to="/catalogue" className="btn-text">
+              <Link to="/catalogue" className="btn-primary">
                 {t('Browse catalogue')} <ArrowRight size={14} aria-hidden />
               </Link>
             </div>
